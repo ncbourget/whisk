@@ -4,11 +4,15 @@ import json
 import re
 from urllib.parse import quote, urlencode
 from pathlib import Path
-from concept import render_concept, more_tile
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+from concept import render_concept, more_tile, SOCIAL_ICONS
 from product_photos import render_photo, live as sq_live, label as sq_label
 from wording import words, policy
 
 ROOT=Path(__file__).resolve().parents[1]
+OUT='<svg class="arrow-icon" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg>'
+BACK='<svg class="arrow-icon" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 6H2.5M5.5 3 2.5 6l3 3"/></svg>'
 def render_storefront(data, legacy):
     site=data['site']; base=site['basePath'].rstrip('/')
     items=sorted((i for i in data['menu'] if i['available']),key=lambda i:i['position'])
@@ -17,8 +21,9 @@ def render_storefront(data, legacy):
     # Top nav: white condensed logo on Whisk Blue.
     home=home.replace('src="'+e(base)+'/assets/brand/final/condensed-logo.webp"','src="'+e(base)+'/assets/brand/final/condensed-logo-white.webp"')
     # Hero: a small torn-paper tag overlapping the bottom of the panel, linking to the pre-order menu.
+    home=home.replace('</div><span class="hero-aside','<p class="hero-line">'+e(words(site,'heroLine'))+'</p></div><span class="hero-aside',1)
     if site.get('showPreorderMenu',True):
-        home=home.replace('</div><span class="hero-aside','<a class="hero-cta" href="'+e(base)+'/preorder/"><span>'+e(words(site,'heroButton'))+'</span><span class="hero-cta-arrow" aria-hidden="true">&#8599;</span></a></div><span class="hero-aside',1)
+        home=home.replace('</div><span class="hero-aside','<a class="hero-cta" href="'+e(base)+'/preorder/"><span>'+e(words(site,'heroButton'))+'</span><span class="hero-cta-arrow" aria-hidden="true">'+OUT+'</span></a></div><span class="hero-aside',1)
     # Hero panel: white logo on Whisk Blue (Meredith's 'Full-White' variation).
     home=home.replace('class="hero-logo" src="'+e(base)+'/assets/brand/final/full-logo.webp"','class="hero-logo" src="'+e(base)+'/assets/brand/final/full-logo-white.webp"',1)
     if not site.get('showStandMenu',True):
@@ -34,6 +39,9 @@ def render_storefront(data, legacy):
     # Brand pattern: a decorative wallpaper band above the footer (never behind reading text).
     home=home.replace('<footer class="main-footer">','<div class="pattern-band" aria-hidden="true"></div><footer class="main-footer">',1)
     home=home.replace('</body>',scripts+'</body>')
+    mobile_socials=''.join(f'<a class="mobile-social" href="{e(site[name])}" aria-label="Whisk on {name.title()}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">{SOCIAL_ICONS[name]}</svg></a>' for name in ('instagram','facebook') if site[name])
+    if mobile_socials:
+        home=home.replace('<button class="menu-toggle"','<div class="mobile-socials">'+mobile_socials+'</div><button class="menu-toggle"',1)
     home=home.replace('</div></nav></header>',f'<a class="cart-link" href="{e(base)}/cart/">Cart <span data-cart-count>0</span></a></div></nav></header>')
     if not site['demo'] and site['domain']:
         home=home.replace('<meta name="robots" content="noindex,nofollow">','')
@@ -72,7 +80,7 @@ def render_storefront(data, legacy):
     preorder_intro='<p>'+e(words(site,'preorderIntro'))+'</p>'+notice
     preorder_empty='<p>Pre-orders are not open yet.</p>' if not preorders else ''
     launch_strip='<p class="launch-strip" data-launch-strip hidden></p>'
-    preorder_section=f'<section class="recipe preorder-section" id="preorders" aria-labelledby="preorder-heading">{launch_strip}<div class="menu-heading-line"><h2 id="preorder-heading">{e(words(site,"preorderHeading"))}</h2><div class="menu-rule"><a href="{e(base)}/preorder/">View pre-order menu →</a></div></div>{preorder_intro}<div class="bakes homepage-menu-grid">{preorder_preview}</div>{preorder_empty}</section>'
+    preorder_section=f'<section class="recipe preorder-section" id="preorders" aria-labelledby="preorder-heading">{launch_strip}<div class="menu-heading-line"><h2 id="preorder-heading">{e(words(site,"preorderHeading"))}</h2><div class="menu-rule"><a class="menu-cta" href="{e(base)}/preorder/">View menu →</a></div></div>{preorder_intro}<div class="bakes homepage-menu-grid">{preorder_preview}</div>{preorder_empty}</section>'
     banner=site.get('bannerText','').strip()
     if site.get('showBanner') and banner:
         home=home.replace('<main id="main">','<main id="main"><section class="home-banner" aria-label="News from Whisk">'+paragraphs(banner)+'</section>',1)
@@ -81,9 +89,12 @@ def render_storefront(data, legacy):
     for route,title in [('about','About Cindy'),('find-us','Find Whisk'),('faq','Good to know'),('contact','Contact Cindy')]:
         body=re.search(r'<main[^>]*>(.*?)</main>',legacy[route+'/index.html'],re.S).group(1)
         if route=='about':
-            body=f'<h1>{e(site["aboutHeading"])}</h1><section class="about-layout"><a class="about-photo-zoom" href="{e(base+"/"+words(site,"aboutImage"))}" aria-label="Enlarge photo"><img src="{e(base+"/"+words(site,"aboutImage"))}" width="5712" height="4284" alt="{e(words(site,"aboutImageAlt"))}"></a><div class="story-copy">{paragraphs(site["aboutText"])}{paragraphs(site["aboutNote"])}<a href="{e(base)}/find-us/">Find the trailer →</a></div></section>'
+            caption=site.get('aboutCaption','').strip()
+            body=f'<section class="about-layout"><figure class="about-figure"><a class="about-photo-zoom" href="{e(base+"/"+words(site,"aboutImage"))}" aria-label="Enlarge photo"><img src="{e(base+"/"+words(site,"aboutImage"))}" width="1800" height="1440" alt="{e(words(site,"aboutImageAlt"))}"></a>'+(f'<figcaption>{e(caption)}</figcaption>' if caption else '')+f'</figure><div class="story-copy"><h1>{e(site["aboutHeading"])}</h1>{paragraphs(site["aboutText"])}{paragraphs(site["aboutNote"])}<a href="{e(base)}/find-us/">Find the trailer →</a></div></section>'
             homepage_about=body.replace('<h1>','<h2 id="about-heading">',1).replace('</h1>','</h2>',1).replace('<img src=','<img loading="lazy" src=',1)
-            home=home.replace('</main>',f'<section id="about" class="store-page homepage-about" aria-labelledby="about-heading">{homepage_about}</section></main>')
+            lines=[r.strip() for r in site.get('quoteText','').strip().splitlines() if r.strip()]
+            band=f'<section class="quote-band" aria-label="From Cindy"><div class="quote-band-copy"><p class="quote-lead">{e(lines[0])}</p>'+(f'<p class="quote-rest">{"<br>".join(e(r) for r in lines[1:])}</p>' if lines[1:] else '')+'</div></section>' if lines else ''
+            home=home.replace('<section class="find find-plain"',f'<section id="about" class="store-page homepage-about" aria-labelledby="about-heading">{homepage_about}</section>{band}<section class="find find-plain"',1)
             outputs['index.html']=home
         if route=='find-us':
             visit=f'<aside class="paper-note"><h2>Before you stop by</h2><p><a href="{e(base)}/faq/">Frequently asked questions →</a></p><p><a href="{e(base)}/contact/">Contact Cindy →</a></p></aside>'
@@ -95,17 +106,21 @@ def render_storefront(data, legacy):
             embeds=[]
             if site['instagram']:
                 instagram=site['instagram'].rstrip('/')+'/'
-                embeds.append(f'<section class="social-feed" aria-label="Instagram"><iframe src="{e(instagram+"embed/")}" title="Whisk Instagram profile and recent posts" loading="lazy" width="400" height="560" referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="{e(instagram)}" target="_blank" rel="noopener noreferrer">Open Instagram ↗</a></section>')
+                embeds.append(f'<section class="social-feed" aria-label="Instagram"><iframe src="{e(instagram+"embed/")}" title="Whisk Instagram profile and recent posts" loading="lazy" width="400" height="560" referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="{e(instagram)}" target="_blank" rel="noopener noreferrer">Instagram ↗</a></section>')
             if site['facebook']:
                 facebook='https://www.facebook.com/plugins/page.php?'+urlencode({'href':site['facebook'],'tabs':'timeline','width':500,'height':560,'small_header':'true','adapt_container_width':'true','hide_cover':'false','show_facepile':'false'})
-                embeds.append(f'<section class="social-feed" aria-label="Facebook"><iframe src="{e(facebook)}" title="Whisk Facebook timeline" loading="lazy" width="500" height="560" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture"></iframe><a href="{e(site["facebook"])}" target="_blank" rel="noopener noreferrer">Open Facebook ↗</a></section>')
+                embeds.append(f'<section class="social-feed" aria-label="Facebook"><iframe src="{e(facebook)}" title="Whisk Facebook timeline" loading="lazy" width="500" height="560" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture"></iframe><a href="{e(site["facebook"])}" target="_blank" rel="noopener noreferrer">Facebook ↗</a></section>')
             location_details=paragraphs(site['statusNote'])
             if site['hours'] and not site['hours'].startswith('Opening hours will be announced'):
                 location_details+=paragraphs(site['hours'])
             address=site.get('pickupAddress','').strip()
             if address:
                 maps='https://www.google.com/maps/search/?api=1&query='+quote(address)
-                location_details+=f'<div class="pickup-address"><p class="mono">Pickup address</p><p class="address">{e(address)}</p><a href="{e(maps)}" target="_blank" rel="noopener noreferrer">Get directions ↗</a></div>'
+                zone=ZoneInfo(site.get('timezone') or 'America/New_York')
+                upcoming=sorted((p for p in site.get('pickupDates') or [] if p.get('pickupAt')),key=lambda p:p['pickupAt'])
+                times=''.join(f'<li data-pickup-at="{e(p["pickupAt"])}"><span>{datetime.fromisoformat(p["pickupAt"].replace("Z","+00:00")).astimezone(zone).strftime("%a, %b %-d")}</span> {e(p["window"])}</li>' for p in upcoming if datetime.fromisoformat(p['pickupAt'].replace('Z','+00:00'))>datetime.now(timezone.utc))
+                hours=f'<ul class="pickup-times" data-pickup-times>{times}</ul><p class="pickup-none"'+(' hidden' if times else '')+'>Pickup days and times are posted when pre-orders open.</p>'
+                location_details+=f'<div class="pickup-address"><div class="pickup-where"><p class="mono">Pickup address</p><p class="address">{e(address)}</p><a href="{e(maps)}" target="_blank" rel="noopener noreferrer">Get directions ↗</a></div><div class="pickup-when"><p class="mono">Pickup hours</p>{hours}</div></div>'
             if site['serviceArea']:location_details+=paragraphs(site['serviceArea'])
             # Preserve editor-managed events, including dates, addresses and directions.
             if 'class="event"' in stops:location_details+='<div class="homepage-stops">'+stops+'</div>'
@@ -115,6 +130,8 @@ def render_storefront(data, legacy):
             outputs['index.html']=home
         if route not in ('about','find-us'):
             outputs[route+'/index.html']=page(title,body,'/'+route+'/')
+    if 'class="quote-band"' in outputs['index.html']:
+        outputs['index.html']=outputs['index.html'].replace('<div class="pattern-band" aria-hidden="true"></div>','',1)
     for i in items + preorders:
         is_preorder=i in preorders
         collection='preorder' if is_preorder else 'menu'
@@ -157,11 +174,18 @@ def render_storefront(data, legacy):
             attrs += ' class="action-link"'
         label = label.replace('↗', '').strip().lower()
         if back:
-            return '<a' + attrs.replace('class="action-link', 'class="action-link action-back', 1) + '><span class="action-arrow" aria-hidden="true">←</span><span class="action-label">' + label + '</span></a>'
-        return '<a' + attrs + '><span class="action-label">' + label + '</span><span class="action-arrow" aria-hidden="true">↗</span></a>'
+            return '<a' + attrs.replace('class="action-link', 'class="action-link action-back', 1) + '><span class="action-arrow" aria-hidden="true">' + BACK + '</span><span class="action-label">' + label + '</span></a>'
+        return '<a' + attrs + '><span class="action-label">' + label + '</span><span class="action-arrow" aria-hidden="true">' + OUT + '</span></a>'
     for path in outputs:
         outputs[path] = re.sub(r'<a(\s[^>]*?)>([^<]+)</a>', action_link, outputs[path])
-        outputs[path] = outputs[path].replace('Explore the menu <span>↗</span>', '<span class="action-label">explore the menu</span><span class="action-arrow" aria-hidden="true">↗</span>')
+        for name in ('instagram','facebook'):
+            outputs[path] = outputs[path].replace('<span class="action-label">'+name+'</span>', '<span class="social-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">'+SOCIAL_ICONS[name]+'</svg></span><span class="action-label">'+name+'</span>')
+        outputs[path] = outputs[path].replace('Explore the menu <span>↗</span>', '<span class="action-label">explore the menu</span><span class="action-arrow" aria-hidden="true">' + OUT + '</span>')
+    def tie(html):
+        parts=re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<textarea\b.*?</textarea>|<[^>]*>)',html,flags=re.S)
+        return ''.join(part if part.startswith('<') else re.sub(r'(?<![\w’\'.&;-])([aAI]) +(?=[\w“"‘\'(])',r'\1&nbsp;',part) for part in parts)
+    for path in outputs:
+        outputs[path]=tie(outputs[path]).replace('</nav></footer>','</nav><p class="footer-legal">Chelmsford, MA · © 2026 Whisk Baked by Cindy. All rights reserved.</p></footer>',1)
     for snapshot in (ROOT/'snapshots').glob('*-concept.html'):
         content=snapshot.read_text()
         if base:content=content.replace('href="/','href="'+e(base)+'/').replace('src="/','src="'+e(base)+'/')

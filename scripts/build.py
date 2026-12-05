@@ -51,14 +51,14 @@ def validate(data):
     if not isinstance(data.get('preorders', []), list):
         raise ValueError('Pre-orders must be a list.')
     required = ['name','tagline','status','statusNote','heroHeading','heroText','aboutHeading','aboutText','aboutNote','hours','pickup','cutoff','refunds','allergens','footerNote','domain','basePath','currency','timezone','email','phone','instagram','facebook','squareUrl','serviceArea','socialImage','socialImageAlt','orderOpens','orderCloses']
-    optional = {'showStandMenu','showPreorderMenu','pickupDates','pickupAddress','showBanner','bannerText','faq','privacyText','privacyDate'} | set(STANDARD)
+    optional = {'showStandMenu','showPreorderMenu','pickupDates','pickupAddress','showBanner','bannerText','faq','privacyText','privacyDate','quoteText','aboutCaption'} | set(STANDARD)
     if set(site) - optional != set(required) | {'demo','orderingEnabled'}:
         raise ValueError('Unknown or missing site fields. Never store credentials in content.')
     if not isinstance(site.get('pickupAddress',''), str):
         raise ValueError('Unknown or missing site fields. Never store credentials in content.')
     if not isinstance(site.get('bannerText',''), str) or len(site.get('bannerText','')) > 600:
         raise ValueError('Keep the banner message under 600 characters.')
-    for key in ('privacyText','privacyDate'):
+    for key in ('privacyText','privacyDate','quoteText','aboutCaption'):
         if key in site and (not isinstance(site[key], str) or len(site[key]) > 20000):
             raise ValueError(f'Site: {key} must be text of at most 20,000 characters.')
     for key in STANDARD:
@@ -311,7 +311,7 @@ def render(data, now=None):
     bold = lambda t: re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
     lines = lambda t: '</p><p>'.join(part.strip().replace('\n', '<br>') for part in re.split(r'\n\s*\n', t) if part.strip())
     faq = intro('',words(site,'faqHeading'),words(site,'faqIntro'))+'<div class="faq-list">'+''.join(f'<details><summary>{e(q)}</summary><p>{lines(bold(e(a)))}</p></details>' for q,a in questions)+'</div>'+f'<div class="faq-contact"><p>Have another question?</p>{action("Contact Cindy","mailto:"+site["email"],"text-link")}</div>'
-    contact_page = intro('',words(site,'contactHeading'),words(site,'contactIntro'))+f'''<section class="info-pair contact-info"><div><h2>Contact Cindy</h2>{contact()}<p class="small muted">{e(words(site,'contactNote'))}</p></div><div><h2>Follow Whisk</h2>{socials()}<button class="text-link" type="button" id="share-site" hidden>Copy website link</button><p class="small" id="share-message" role="status"></p></div></section>'''
+    contact_page = intro('',words(site,'contactHeading'),words(site,'contactIntro'))+f'''<section class="info-pair contact-info"><div><h2>Contact Cindy</h2>{contact()}<p class="small muted">{e(words(site,'contactNote'))}</p></div><div><h2>Follow Whisk</h2>{socials()}</div></section>'''
     order = intro('','Order from Whisk.')+f'''<section class="order-panel"><h2>{"Order through Square" if can_order(site,now) else "Ordering is closed."}</h2><p data-order-message>{"Payment and confirmation happen securely on Square." if can_order(site,now) else "You can browse the menu while ordering is closed."}</p>{order_action()}<p>{e(site["pickup"])}</p>{action("Trouble with checkout? Contact Cindy","mailto:"+site["email"],"text-link")}</section>'''
     missing = intro('404','Page not found.','The page may have moved, or the link may be incorrect.')+f'<div class="actions">{action("Back to Whisk",page(""))} {action("See the menu",page("menu/"),"text-link")}</div>'
     bodies = {'':home,'menu/':menu_page,'about/':about,'find-us/':find,'faq/':faq,'contact/':contact_page,'order/':order,'404.html':missing}

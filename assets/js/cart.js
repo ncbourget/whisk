@@ -90,7 +90,7 @@
   section.append(list);
   section.append(node('p','Square has emailed your receipt. Questions or changes? Contact Cindy.'));
   const actions=document.createElement('div');actions.className='page-actions';
-  const link=(href,label)=>{const a=document.createElement('a');a.className='action-link';a.href=href;const l=node('span',label);l.className='action-label';const arrow=node('span','↗');arrow.className='action-arrow';arrow.setAttribute('aria-hidden','true');a.append(l,arrow);actions.append(a);};
+  const link=(href,label)=>{const a=document.createElement('a');a.className='action-link';a.href=href;const l=node('span',label);l.className='action-label';const arrow=document.createElement('span');arrow.innerHTML='<svg class="arrow-icon" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg>';arrow.className='action-arrow';arrow.setAttribute('aria-hidden','true');a.append(l,arrow);actions.append(a);};
   if(maps)link(maps,'get directions');
   if(r.receipt?.url)link(r.receipt.url,'view receipt');
   link(data.base+'/contact/','contact cindy');link(data.base+'/','back to whisk');
@@ -130,13 +130,13 @@
  let zone=data.timezone||'America/New_York';try{new Intl.DateTimeFormat('en-US',{timeZone:zone});}catch{zone='America/New_York';}
  const when=t=>new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(t));
  const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),pad=n=>String(n).padStart(2,'0');return (d?d+'d ':'')+pad(Math.floor(s%86400/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);};
- function paint(holder,p,now){
+ function paint(holder,p,now,quiet){
   const photo=holder.matches('.item-photo')?holder:holder.querySelector('.bake-photo');if(!photo)return;
   const s=itemStatus(p,now);
   let overlay=photo.querySelector('.status-overlay'),badge=photo.querySelector('.status-badge');
   if(s&&s.kind==='low'){overlay?.remove();if(!badge){badge=node('span','');badge.className='status-badge';photo.append(badge);}badge.textContent='Only '+s.left+' left';}
   else badge?.remove();
-  if(!s||s.kind==='low')overlay?.remove();
+  if(!s||s.kind==='low'||quiet)overlay?.remove();
   else{
    if(!overlay){overlay=document.createElement('span');overlay.className='status-overlay';overlay.setAttribute('aria-hidden','true');photo.append(overlay);}
    overlay.dataset.kind=s.kind;
@@ -149,18 +149,20 @@
    button.textContent=!s||s.kind==='low'?'Add to cart':s.kind==='soldout'?'Sold out':s.kind==='closed'?'Ordering closed':'Opens '+when(s.at);
   }
  }
- const holders=[...document.querySelectorAll('[data-item]')],strip=document.querySelector('[data-launch-strip]');
- function paintStrip(now){
-  if(!strip)return;
+ const holders=[...document.querySelectorAll('[data-item]')],strips=[...document.querySelectorAll('[data-launch-strip]')],cards=holders.filter(h=>!h.matches('.item-photo'));
+ function paintStrip(now,closed){
+  for(const strip of strips){
   const opens=time(data.siteOpens),closes=time(data.siteCloses);
   let label,target;
   if(opens&&opens>now){label='Pre-orders open in';target=opens;}
   else if(closes&&closes>now){label='Pre-orders close in';target=closes;}
-  if(!target){strip.hidden=true;return;}
-  strip.replaceChildren(node('span',label),node('strong',clock(target-now)),node('span',when(target)));strip.hidden=false;
+  if(target)strip.replaceChildren(node('span',label),node('strong',clock(target-now)),node('span',when(target)));
+  else if(closed)strip.replaceChildren(node('strong','Pre-orders are closed'),node('span','New dates coming soon'));
+  strip.hidden=!target&&!closed;
+  }
  }
- function paintAll(){const now=Date.now();holders.forEach(h=>paint(h,products.get(h.dataset.item),now));paintStrip(now);}
- if(holders.length||strip){
+ function paintAll(){const now=Date.now(),kinds=cards.map(h=>itemStatus(products.get(h.dataset.item),now)?.kind),closed=kinds.includes('closed')&&kinds.every(k=>k==='closed'||k==='soldout');document.body.classList.toggle('orders-closed',closed);holders.forEach(h=>paint(h,products.get(h.dataset.item),now,closed&&!h.matches('.item-photo')));paintStrip(now,closed);}
+ if(holders.length||strips.length){
   paintAll();setInterval(paintAll,1000);
   if(!form)fetch(data.base+'/commerce/catalog',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(live=>{
    for(const l of live?.items||[]){const p=products.get(l.id);if(p){p.soldOut=!!l.soldOut;p.left=l.left??null;}}paintAll();

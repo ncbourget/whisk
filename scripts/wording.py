@@ -1,6 +1,7 @@
 STANDARD = {
     'heroPhrase': 'Something sweet.\nSomething delicious.',
     'heroButton': 'Treat yourself',
+    'heroLine': 'Small-batch bakery on wheels · Chelmsford, MA',
     'heroImage': 'assets/splashscreen/airstream3.WebP',
     'heroImageAlt': 'Cindy’s silver bakery trailer.',
     'standHeading': 'At the stand today.',

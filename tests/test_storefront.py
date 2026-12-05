@@ -122,7 +122,7 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn('id="about"',home)
         self.assertIn('Editor location note',home)
         self.assertIn('Whisk Facebook timeline',home)
-        self.assertLess(home.index('id="find-whisk"'),home.index('id="about"'))
+        self.assertLess(home.index('id="about"'),home.index('id="find-whisk"'))
         self.assertIn('href="/#find-whisk"',pages['menu/index.html'])
         self.assertIn('href="/#about"',pages['menu/index.html'])
 
@@ -206,7 +206,7 @@ class StorefrontTests(unittest.TestCase):
             self.assertIn(text,home)
         self.assertIn('All pies.',pages['preorder/index.html'])
         faq=pages['faq/index.html']
-        for text in ['Questions.','Ask away.','What do you keep about me?','<p>Only your order.</p><p>Nothing else.</p>','How do I order?']:
+        for text in ['Questions.','Ask away.','What do you keep about me?','<p>Only your order.</p><p>Nothing else.</p>','How do I&nbsp;order?']:
             self.assertIn(text,faq)
         self.assertNotIn('tracking cookies',faq)
         for text in ['Hi there.','Write any time.','No card numbers, please.']:
@@ -224,6 +224,48 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn('src="/assets/splashscreen/bottom.jpg"',home);self.assertIn('alt="Hydrangeas"',home);self.assertIn('/assets/splashscreen/bottom2.webp',home)
         self.assertNotIn('airstream3',home)
         self.assertIn('assets/splashscreen/bottom.jpg',build.public_assets(data))
+    def test_quote_band_hero_line_and_section_order(self):
+        data=build.read_data();data['site'].update(quoteText='Big line <b>.\nSmaller line.',heroLine='Pies & more · Chelmsford')
+        build.validate(data);home=build.render(data)['index.html']
+        self.assertIn('<p class="quote-lead">Big line &lt;b&gt;.</p><p class="quote-rest">Smaller line.</p>',home)
+        self.assertIn('<p class="hero-line">Pies &amp; more · Chelmsford</p>',home)
+        self.assertLess(home.index('id="about"'),home.index('class="quote-band"'))
+        self.assertLess(home.index('class="quote-band"'),home.index('id="find-whisk"'))
+        self.assertNotIn('class="pattern-band"',home)
+        data['site']['quoteText']=''
+        pages=build.render(data)
+        self.assertNotIn('quote-band',pages['index.html'])
+        self.assertIn('class="pattern-band"',pages['index.html'])
+        self.assertIn('class="pattern-band"',pages['faq/index.html'])
+
+    def test_link_arrows_are_icons_not_emoji_glyphs(self):
+        pages=build.render(build.read_data())
+        for path in ['index.html','faq/index.html','cart/index.html']:
+            self.assertNotIn('↗',pages[path])
+        self.assertIn('class="arrow-icon"',pages['index.html'])
+
+    def test_find_whisk_lists_upcoming_pickup_hours(self):
+        data=build.read_data();data['site']['timezone']='America/New_York'
+        data['site']['pickupDates']=[{'id':'past','pickupAt':'2020-11-23T14:00:00.000Z','closesAt':'2020-11-18T22:00:00.000Z','window':'9:00am - 5:00pm'},{'id':'soon','pickupAt':'2099-12-23T14:00:00.000Z','closesAt':'2099-12-18T22:00:00.000Z','window':'8:30am - 1:00pm'}]
+        home=build.render(data)['index.html']
+        self.assertIn('<li data-pickup-at="2099-12-23T14:00:00.000Z"><span>Wed, Dec 23</span> 8:30am - 1:00pm</li>',home)
+        self.assertNotIn('2020-11-23',home)
+        self.assertIn('<p class="pickup-none" hidden>',home)
+
+    def test_footer_has_location_and_copyright(self):
+        pages=build.render(build.read_data())
+        for path in ('index.html','faq/index.html','contact/index.html'):
+            self.assertIn('<p class="footer-legal">Chelmsford, MA · © 2026 Whisk Baked by Cindy. All rights reserved.</p></footer>',pages[path])
+
+    def test_one_letter_words_stay_with_the_next_word(self):
+        data=build.read_data();data['site']['quoteText']='Big line.\nAnd I can’t wait for a slice.'
+        data['site']['aboutImageAlt']='A photo of a trailer'
+        home=build.render(data)['index.html']
+        self.assertIn('And I&nbsp;can’t wait for a&nbsp;slice.',home)
+        self.assertIn('alt="A photo of a trailer"',home)
+        cart=home[home.index('<script id="cart-data"'):]
+        self.assertNotIn('&nbsp;',cart[:cart.index('</script>')])
+
     def test_privacy_page_is_editable_and_optional(self):
         data=build.read_data();data['site'].update(privacyHeading='Your privacy',privacyDate='June 1, 2027',privacyText='Intro line.\n\n## Sharing\nWe share only when:\n- paying\n- the law asks\n\nmail@example.com')
         build.validate(data);pages=build.render(data)

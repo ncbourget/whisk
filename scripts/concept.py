@@ -4,14 +4,18 @@ from pathlib import Path
 from product_photos import render_photo, image_url, live, label
 from wording import words
 
+SOCIAL_ICONS={
+    'instagram':'<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/>',
+    'facebook':'<path fill="currentColor" d="M24 12A12 12 0 1 0 10 23.8v-8.3H7v-3.5h3V9.3C10 6.3 11.8 4.7 14.4 4.7c1.3 0 2.6.2 2.6.2V8h-1.5c-1.5 0-1.9.9-1.9 1.8V12h3.3l-.5 3.5h-2.8v8.3A12 12 0 0 0 24 12Z"/>',
+}
+
 def more_tile(items, base, collection):
     remaining=items[4:]
     if not remaining:
         return ''
-    photo_items=[i for i in remaining if i['image']] or [i for i in items if i['image']]
-    images=''.join(f'<img src="{e(image_url(item["image"],base))}" alt="" loading="lazy" decoding="async"'+(' hidden' if n else '')+'>' for n,item in enumerate(photo_items))
     label='See all pre-order items' if collection=='preorder' else 'See the full stand menu'
-    return f'<article class="bake menu-more-card"><a class="menu-more" href="{e(base)}/{collection}/" aria-label="{label}" data-more-tile>{images}<span class="more-word" aria-hidden="true"><span>M</span><span>O</span><span>R</span><span>E</span><span>→</span></span></a><h3><a href="{e(base)}/{collection}/">And more!</a></h3></article>'
+    arrow='<svg class="arrow-icon" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 6H2.5M7 2.5 10.5 6 7 9.5"/></svg>'
+    return f'<article class="bake menu-more-card"><a class="menu-more" href="{e(base)}/{collection}/" aria-label="{label}" data-more-tile><span class="more-word" aria-hidden="true">See the full menu{arrow}</span></a></article>'
 
 def render_concept(data):
     site=data['site']; base=site['basePath'].rstrip('/')
@@ -33,12 +37,8 @@ def render_concept(data):
         products+=f'''<article class="bake bake-{n}"><a href="{url('menu/'+item['id']+'/')}"{label(item)} aria-label="{e(item['name'])}">{live(item,'photo',visual)}</a><div class="bake-copy"><h3><a href="{url('menu/'+item['id']+'/')}">{live(item,'name',e(item['name'].rstrip('.')))}</a></h3><p>{live(item,'desc',e(item['description']))}</p><span class="sample-price" aria-label="Sample price: {item['price']:.2f} {e(site['currency'])}">{live(item,'price','$'+format(item['price'],'.2f'))}</span></div></article>'''
     products+=more_tile(items,base,'menu')
     nav=''.join(f'<a href="{url(p)}">{t}</a>' for p,t in [('menu/','Menu'),('preorder/','Pre-order'),('about/','About'),('find-us/','Find us'),('faq/','FAQ'),('contact/','Contact')])
-    icons={
-        'instagram':'<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/>',
-        'facebook':'<path fill="currentColor" d="M24 12A12 12 0 1 0 10 23.8v-8.3H7v-3.5h3V9.3C10 6.3 11.8 4.7 14.4 4.7c1.3 0 2.6.2 2.6.2V8h-1.5c-1.5 0-1.9.9-1.9 1.8V12h3.3l-.5 3.5h-2.8v8.3A12 12 0 0 0 24 12Z"/>',
-    }
     socials=''
-    for name,shapes in icons.items():
+    for name,shapes in SOCIAL_ICONS.items():
         icon=f'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{shapes}</svg>'
         if site[name]:
             socials+=f'<a class="social-icon" href="{e(site[name])}" aria-label="Whisk on {name.title()}">{icon}</a>'

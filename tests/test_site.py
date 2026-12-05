@@ -53,7 +53,7 @@ class SiteTests(unittest.TestCase):
     def test_empty_and_sold_out_states(self):
         self.data['menu']=[]
         html=build.render(self.data,NOW)['menu/index.html']
-        self.assertIn('A fresh menu is on its way',html)
+        self.assertIn('A&nbsp;fresh menu is on its way',html)
         self.setUp()
         for item in self.data['menu']:item['soldOut']=True
         self.assertIn('Everything on this menu is sold out',build.render(self.data,NOW)['menu/index.html'])

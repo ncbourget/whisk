@@ -19,16 +19,6 @@ document.querySelectorAll('.food-photo img').forEach(img => {
   img.addEventListener('error', fallback, {once:true});
   if (img.complete && img.naturalWidth === 0) fallback();
 });
-const share = document.getElementById('share-site');
-if (share) {
-  share.hidden = false;
-  share.addEventListener('click', async () => {
-    const home = document.querySelector('.site-header .brand').href;
-    const message = document.getElementById('share-message');
-    try { await navigator.clipboard.writeText(home); message.textContent = 'Website link copied.'; }
-    catch { message.textContent = `Copy this link: ${home}`; }
-  });
-}
 const configElement = document.getElementById('ordering-data');
 if (configElement) {
   const config = JSON.parse(configElement.textContent);

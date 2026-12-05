@@ -95,4 +95,23 @@
   },100);
  });
 })();
-
+(()=>{
+ const feeds=document.querySelector('.homepage-feeds');
+ if(!feeds||!window.ResizeObserver)return;
+ const narrow=matchMedia('(max-width:700px)');
+ const fit=()=>{for(const feed of feeds.querySelectorAll('.social-feed')){if(narrow.matches)feed.style.setProperty('--s',(feed.clientWidth/parseFloat(getComputedStyle(feed).getPropertyValue('--w'))).toFixed(4));else feed.style.removeProperty('--s');}};
+ const facebook=feeds.querySelector('.social-feed[aria-label=Facebook] iframe'),wide=facebook&&facebook.src;
+ const source=()=>{if(!facebook)return;const next=narrow.matches?wide.replace(/width=\d+/,'width=230').replace(/height=\d+/,'height=230'):wide;if(facebook.src!==next)facebook.src=next;};
+ new ResizeObserver(fit).observe(feeds);
+ narrow.addEventListener('change',()=>{source();fit();});
+ source();
+ fit();
+})();
+(()=>{
+ document.querySelectorAll('[data-pickup-times]').forEach(list=>{
+  const now=Date.now();
+  list.querySelectorAll('[data-pickup-at]').forEach(item=>{if(Date.parse(item.dataset.pickupAt)<=now)item.remove();});
+  const none=list.parentElement.querySelector('.pickup-none');
+  if(none)none.hidden=list.children.length>0;
+ });
+})();

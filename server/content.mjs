@@ -4,7 +4,7 @@ const fail=message=>{throw new PublishError(400,message);};
 const siteStrings='name tagline status statusNote heroHeading heroText aboutHeading aboutText aboutNote hours pickup cutoff refunds allergens footerNote domain basePath currency timezone email phone instagram facebook squareUrl serviceArea socialImage socialImageAlt orderOpens orderCloses'.split(' ');
 const itemStrings='id name description category allergens image imageAlt imageShape squareUrl notes storage orderOpens orderCloses'.split(' ');
 const itemBools='available soldOut featured seasonal'.split(' ');
-const wording='heroPhrase heroButton heroImage heroImageAlt standHeading preorderHeading preorderIntro preorderPageHeading menuPageHeading findKicker findHeading aboutImage aboutImageAlt faqHeading faqIntro contactHeading contactIntro contactNote privacyHeading privacyText privacyDate'.split(' ');
+const wording='heroPhrase heroButton heroImage heroImageAlt standHeading preorderHeading preorderIntro preorderPageHeading menuPageHeading findKicker findHeading aboutImage aboutImageAlt faqHeading faqIntro contactHeading contactIntro contactNote privacyHeading privacyText privacyDate heroLine quoteText aboutCaption'.split(' ');
 const eventStrings='id name address start end mapUrl description status menuNote'.split(' ');
 function shape(obj,strings,bools=[],numbers=[],arrays=[]){
  if(!obj||typeof obj!=='object'||Array.isArray(obj))fail('Invalid content entry.');
