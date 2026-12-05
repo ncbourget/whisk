@@ -13,11 +13,12 @@ function rememberPhoto(path,file){
  photoPreviews.set(path,URL.createObjectURL(file));
 }
 function missingPhotoDescription(){
+ for(const [key,section] of [['heroImage','hero'],['aboutImage','about']])if(data.site[key]&&!(data.site[key+'Alt']||'').trim())return {section,id:'site-'+key+'Alt',name:'the '+sectionOf(section).title.toLowerCase()+' photo'};
  for(const collection of ['menu','preorders']){
   for(const item of data[collection]||[]){
-   if(item.image&&!item.imageAlt.trim())return {collection,item,id:item.id+'-imageAlt'};
+   if(item.image&&!item.imageAlt.trim())return {section:collection,item,id:item.id+'-imageAlt',name:'“'+item.name+'”'};
    const index=(item.photos||[]).findIndex(photo=>!photo.alt.trim());
-   if(index>=0)return {collection,item,id:item.id+'-extra-'+index};
+   if(index>=0)return {section:collection,item,id:item.id+'-extra-'+index,name:'“'+item.name+'”'};
   }
  }
  return null;
@@ -27,17 +28,28 @@ async function responseData(res){
  if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Your sign-in may have expired. Download your draft before reloading, then sign in again through Cloudflare Access.');
  return res.json();
 }
-const statuses = {coming_soon:'Coming soon',open_today:'Open today',preorders_open:'Preorders open',preorders_closed:'Preorders closed',sold_out:'Sold out',closed:'Closed for the day',next_popup:'Next pop-up'};
-const siteGroups = [
- ['Menu visibility', [['showStandMenu','Show main menu (homepage, navigation and item pages)','checkbox'],['showPreorderMenu','Show pre-order menu (homepage, navigation and item pages)','checkbox']]],
- ['Homepage · Find Whisk', [['status','Business status','select',statuses],['statusNote','Status note','textarea'],['hours','Opening hours','textarea'],['serviceArea','Town or service area','text']]],
- ['Ordering & pickup', [['orderingEnabled','Enable ordering','checkbox'],['squareUrl','Square shop / general ordering link','url'],['orderOpens','Ordering opens (optional)','datetime'],['orderCloses','Ordering closes (optional)','datetime'],['pickupAddress','Pickup address','text','Street and town, e.g. 10 Sierra Drive, Chelmsford, MA. Shown on the homepage, cart, item pages, order confirmation and Square receipt. A pickup date’s own location overrides it.'],['pickup','Pickup instructions (shown before ordering, e.g. in the FAQ)','textarea'],['cutoff','Pre-order notice (shown on the pre-order page, item pages, cart and FAQ)','textarea','Write it how you want customers to read it, e.g. “Please order at least 3 days before pickup.”'],['refunds','Cancellation & refund policy','textarea'],['allergens','Allergen notice (shown below the menu)','textarea']]],
- ['Contact & social', [['email','Contact email','email'],['phone','Phone','text'],['instagram','Instagram profile link','url'],['facebook','Facebook profile link','url']]],
- ['Homepage · About Cindy', [['name','Bakery name','text'],['tagline','Tagline','text'],['heroHeading','Homepage headline','textarea'],['heroText','Homepage introduction','textarea'],['aboutHeading','Story headline','textarea'],['aboutText','About Cindy & Whisk','textarea'],['aboutNote','Additional story paragraph (optional)','textarea'],['footerNote','Footer note','text']]],
- ['Launch settings · ask Nate if unsure', [['demo','Sample / demo mode (blocks all payments)','checkbox'],['domain','Production domain','url','Leave empty until confirmed, e.g. https://example.com'],['basePath','Website subfolder','text','Usually blank. Use /whisk only for a repository-subfolder preview.'],['currency','Currency','select',{USD:'US dollars',CAD:'Canadian dollars',GBP:'British pounds',AUD:'Australian dollars',EUR:'Euros'}],['timezone','Business time zone','text','For example America/New_York. Confirm your actual location.'],['socialImage','Social sharing image path','text','Upload a 1200 × 630 image under assets/brand; use its path here.'],['socialImageAlt','Describe the sharing image','text']]]
+const standard={heroPhrase:'Something sweet.\nSomething delicious.',heroButton:'Treat yourself',heroImage:'assets/splashscreen/airstream3.WebP',heroImageAlt:'Cindy’s silver bakery trailer.',standHeading:'At the stand today.',preorderHeading:'Pre-order from Whisk.',preorderIntro:'Whole bakes, planned ahead.',preorderPageHeading:'Pre-order menu.',menuPageHeading:'The menu.',findKicker:'Next stop',findHeading:'Find Whisk.',aboutImage:'assets/splashscreen/about.webp',aboutImageAlt:'Cindy serving visitors from the open window of the silver Whisk bakery trailer',faqHeading:'Good to know.',faqIntro:'Ordering, pickup, and ingredients.',contactHeading:'Say hello.',contactIntro:'For questions about the menu, pickup, or an existing order.',contactNote:'For an existing order, include your order number and pickup date. Please don’t send card details.',privacyHeading:'Privacy Policy'};
+const standardFaq=[{id:'order-went-through',question:'How do I know my order went through?',answer:'Look for Square’s confirmation and receipt. If checkout fails or you’re unsure whether you paid, check for a receipt and contact Cindy before trying again. A visit to this website is not proof of payment.'},{id:'storing',question:'How should I store my baked goods?',answer:'Look for storage notes in each menu item’s details, or ask Cindy when you collect your order.'},{id:'cookies',question:'Does this website use tracking cookies?',answer:'We haven’t added advertising trackers, analytics, or tracking cookies. The hosting provider may keep standard security logs. Square and social platforms have their own privacy policies when you visit their websites.'}];
+const bold='Put **double asterisks** around words to make them bold. Leave a blank line between paragraphs.';
+const sections=[
+ {id:'banner',group:'Homepage',title:'Banner',where:'A strip across the very top of the homepage. Use it for news, closures, or what’s coming up next.',link:'',fields:[['showBanner','Show the banner','checkbox'],['bannerText','Banner message','textarea','For example “Christmas pre-orders open December 1.” '+bold]]},
+ {id:'hero',group:'Homepage',title:'Top of the homepage',where:'The big photo, the blue Whisk panel over it, and the small tag in the corner.',link:'',fields:[['heroImage','Main photo','photo','Wide photos work best. On phones the sides are trimmed, so keep the trailer near the middle.'],['heroPhrase','Words under the logo','textarea','Each line shows on its own line.'],['heroButton','Button','text','The button takes people to the pre-order menu.'],['heroHeading','Corner tag','textarea','The small box over the right side of the photo. Each line shows on its own line.']]},
+ {id:'homeMenus',group:'Homepage',title:'Menu previews',where:'The menu sections on the homepage. The first four items show, with a “More” tile for the rest.',link:'#preorders',fields:[['showPreorderMenu','Show the pre-order menu','checkbox','Turns pre-orders on or off everywhere: homepage, navigation, item pages and cart.'],['preorderHeading','Pre-order heading','text'],['preorderIntro','Pre-order line under the heading','text','Also shown at the top of the pre-order page.'],['showStandMenu','Show the stand menu','checkbox','Turns the stand menu on or off everywhere.'],['standHeading','Stand menu heading','text']]},
+ {id:'find',group:'Homepage',title:'Find Whisk',where:'Where to find the trailer: your message, hours, the pickup address, and upcoming stops.',link:'#find-whisk',note:'Stops come from Ordering → Upcoming stops. The pickup address comes from Ordering → Ordering & pickup.',fields:[['findKicker','Small label above the heading','text'],['findHeading','Heading','text'],['statusNote','Message','textarea','For example where the trailer will be next, or when it’s back. '+bold],['hours','Opening hours','textarea','Hidden while it still starts with “Opening hours will be announced”.'],['serviceArea','Town or service area (optional)','text']]},
+ {id:'about',group:'Homepage',title:'About Cindy',where:'Cindy’s story and photo, near the bottom of the homepage.',link:'#about',fields:[['aboutImage','Photo','photo','Shown beside the story. Visitors can click it to see it larger.'],['aboutHeading','Heading','text'],['aboutText','Story','textarea',bold],['aboutNote','Extra paragraph (optional)','textarea']]},
+ {id:'preorders',group:'Menus',title:'Pre-order items',collection:true,where:'Whole bakes customers order ahead and pay for on Square. Customers pick from the dates under Ordering → Pickup dates.',link:'preorder/',fields:[['preorderPageHeading','Page heading','text']]},
+ {id:'menu',group:'Menus',title:'Stand menu items',collection:true,where:'Treats sold at the trailer. They show on the website while the stand menu is turned on under Homepage → Menu previews.',link:'menu/',fields:[['menuPageHeading','Page heading','text']]},
+ {id:'ordering',group:'Ordering',title:'Ordering & pickup',where:'When pre-orders open and close, where pickup happens, and the notice customers read before ordering.',link:'preorder/',fields:[['orderingEnabled','Take orders','checkbox','Untick to pause checkout. The menu stays visible.'],['orderOpens','Orders open (optional)','datetime'],['orderCloses','Orders close (optional)','datetime'],['pickupAddress','Pickup address','text','Street and town, e.g. 10 Sierra Drive, Chelmsford, MA. Shown on the homepage, cart, item pages, order confirmation and Square receipt. A pickup date’s own location replaces it.'],['cutoff','Pre-order notice','textarea','Shown on the homepage, pre-order page, item pages, cart and FAQ. '+bold],['pickup','Pickup instructions','textarea','Shown in the FAQ under “Where and when do I pick up?”'],['squareUrl','Square shop link (optional)','url']]},
+ {id:'pickupDates',group:'Ordering',title:'Pickup dates',where:'The dates customers choose from at checkout. Each date disappears from the cart once its orders close.',link:'cart/',custom:()=>pickupSection()},
+ {id:'events',group:'Ordering',title:'Upcoming stops',collection:true,where:'Where the trailer will be. Stops show in Find Whisk on the homepage until they end.',link:'#find-whisk'},
+ {id:'faq',group:'Pages',title:'FAQ page',where:'The “Good to know” page, linked as FAQ in the navigation.',link:'faq/',fields:[['faqHeading','Heading','text'],['faqIntro','Line under the heading','text'],['refunds','Answer: Can I cancel or change an order?','textarea'],['allergens','Answer: What if I have a food allergy?','textarea','Also shown under both menus as the Allergen notice. '+bold]],custom:()=>faqSection()},
+ {id:'contact',group:'Pages',title:'Contact & social',where:'The contact page, the social icons in the navigation, and the line in the footer.',link:'contact/',fields:[['contactHeading','Heading','text'],['contactIntro','Line under the heading','text'],['email','Email','email'],['phone','Phone','text'],['contactNote','Note under your contact details','textarea'],['instagram','Instagram link','url'],['facebook','Facebook link','url'],['footerNote','Footer line','text','Shown under the logo at the bottom of every page. Leave empty to hide it.']]},
+ {id:'privacy',group:'Pages',title:'Privacy policy',where:'The privacy policy page, linked as “Privacy” at the bottom of every page.',link:'privacy/',fields:[['privacyHeading','Heading','text'],['privacyDate','Effective date','text','For example November 20, 2026. Change it whenever you update the policy.'],['privacyText','Policy','textarea','Leave a blank line between paragraphs. Start a line with ## and a space to make it a heading. Start lines with - and a space for a bulleted list. Email addresses become links on their own. Empty the box to take the page and its link off the website.']]},
+ {id:'launch',group:'Settings',title:'Launch settings',where:'Technical settings for the whole website. Ask Nate before changing these.',fields:[['name','Bakery name','text','Used by search engines.'],['demo','Sample / demo mode (blocks all payments)','checkbox'],['domain','Production domain','url','For example https://www.whiskbakedbycindy.com'],['basePath','Website subfolder','text','Leave blank.'],['currency','Currency','select',{USD:'US dollars',CAD:'Canadian dollars',GBP:'British pounds',AUD:'Australian dollars',EUR:'Euros'}],['timezone','Business time zone','text','For example America/New_York.'],['socialImage','Sharing image path','text','The picture shown when someone shares the website. 1200 × 630 works best.'],['socialImageAlt','Describe the sharing image','text']],custom:()=>backupSection()}
 ];
-const menuFields = [['name','Item name','text'],['category','Category','select',{Pastries:'Pastries',Cookies:'Cookies',Cakes:'Cakes',Pies:'Pies'}],['description','Description','textarea'],['price','Price','number'],['available','Show on the menu','checkbox'],['soldOut','Sold out','checkbox'],['featured','Feature on the homepage','checkbox'],['seasonal','Seasonal item','checkbox'],['dietary','Dietary tags, separated by commas','tags'],['allergens','Ingredients & allergens','textarea'],['notes','Extra notes / limited quantity message','textarea'],['storage','Storage or reheating advice','textarea'],['image','Photo file path','photo'],['imageAlt','Describe the photo','text'],['squareUrl','This item’s Square link','url'],['orderOpens','Ordering opens (optional)','datetime'],['orderCloses','Ordering closes (optional)','datetime']];
-const eventFields = [['name','Location / venue name','text'],['address','Street address or venue details','text'],['start','Starts','datetime'],['end','Ends','datetime'],['status','Status','select',{confirmed:'Confirmed',tentative:'Tentative',cancelled:'Cancelled'}],['mapUrl','Directions link','url'],['description','A note about this stop','textarea'],['menuNote','Special menu note','textarea']];
+const sectionOf=id=>sections.find(s=>s.id===id)||sections[0];
+const menuFields = [['name','Item name','text'],['category','Category','select',{Pastries:'Pastries',Cookies:'Cookies',Cakes:'Cakes',Pies:'Pies'}],['price','Price','number'],['description','Description','textarea'],['image','Photo','photo'],['soldOut','Sold out','checkbox'],['featured','Feature on the homepage','checkbox'],['seasonal','Seasonal item','checkbox'],['dietary','Dietary tags, separated by commas','tags'],['allergens','Ingredients & allergens','textarea'],['notes','Extra notes / limited quantity message','textarea'],['storage','Storage or reheating advice','textarea'],['squareUrl','This item’s Square link','url'],['orderOpens','Orders open (optional)','datetime'],['orderCloses','Orders close (optional)','datetime']];
+const eventFields = [['name','Location / venue name','text'],['status','Status','select',{confirmed:'Confirmed',tentative:'Tentative',cancelled:'Cancelled'}],['start','Starts','datetime'],['end','Ends','datetime'],['address','Street address or venue details','text'],['mapUrl','Directions link','url'],['description','A note about this stop','textarea'],['menuNote','Special menu note','textarea']];
 function say(text,error=false){message.textContent=text;message.className=error?'error':'';}
 function el(tag, text, cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function markDirty(){dirty=true;if(drafts){scheduleSave();return;}say(hosted?'Unsaved changes. Publish when you’re ready.':'Unsaved changes. Save & preview when you’re ready.');}
@@ -78,137 +90,221 @@ function zonedDate(value){
  return candidates[0];
 }
 const extraCategories=new Set();
+function shown(object,key){const v=object[key];return v===undefined||v===''?(object===data.site&&standard[key]!==undefined?standard[key]:v??''):v;}
+function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,520)+'px';}
 function field(def, object, prefix){
  const [key,label,type,options]=def;
- const wrapper=el('div',undefined,'field'+(type==='textarea'?' wide':''));
+ if(type==='photo')return photoField(def,object,prefix);
  const id=`${prefix}-${key}`;
+ if(type==='checkbox'){
+  const wrapper=el('div',undefined,'field check');const row=el('label',undefined,'switch');row.htmlFor=id;
+  const input=el('input');input.type='checkbox';input.id=id;input.name=id;input.checked=!!object[key];
+  input.addEventListener('change',()=>{object[key]=input.checked;markDirty();});
+  row.append(input,el('span',label));wrapper.append(row);
+  if(typeof options==='string')wrapper.append(el('small',options));
+  return wrapper;
+ }
+ const wrapper=el('div',undefined,'field'+(type==='textarea'?' wide':''));
  const title=el('label',label);title.htmlFor=id;wrapper.append(title);
  let input;
- if(type==='textarea')input=el('textarea');
+ if(type==='textarea'){input=el('textarea');input.rows=3;}
  else if(type==='select'){input=el('select');const choices=key==='category'?Object.fromEntries([...new Set([...Object.keys(options),...[...data.menu,...(data.preorders||[])].map(item=>item.category),...extraCategories])].filter(Boolean).sort().map(value=>[value,value])):options;Object.entries(choices).forEach(([value,text])=>{const o=el('option',text);o.value=value;input.append(o);});}
- else{input=el('input');input.type= type==='datetime'?'datetime-local':['tags','photo'].includes(type)?'text':type;}
+ else{input=el('input');input.type= type==='datetime'?'datetime-local':type==='tags'?'text':type;}
  input.id=id;input.name=id;
- if(type==='checkbox')input.checked=object[key];
- else input.value=type==='datetime'?localDate(object[key]):type==='tags'?object[key].join(', '):object[key]??'';
+ input.value=type==='datetime'?localDate(object[key]):type==='tags'?object[key].join(', '):shown(object,key);
  if(type==='number'){input.min='0';input.step='0.01';input.required=true;}
  if(['name','category','start','end','timezone','pickupAt','closesAt'].includes(key))input.required=true;
- input.addEventListener('input',()=>{try{input.setCustomValidity('');object[key]=type==='datetime'?zonedDate(input.value):type==='checkbox'?input.checked:type==='number'?Number(input.value):type==='tags'?input.value.split(',').map(t=>t.trim()).filter(Boolean):input.value;markDirty();}catch(error){input.setCustomValidity(error.message);say(error.message,true);}});
+ input.addEventListener('input',()=>{try{input.setCustomValidity('');object[key]=type==='datetime'?zonedDate(input.value):type==='number'?Number(input.value):type==='tags'?input.value.split(',').map(t=>t.trim()).filter(Boolean):input.value;if(type==='textarea')grow(input);markDirty();}catch(error){input.setCustomValidity(error.message);say(error.message,true);}});
  wrapper.append(input);
+ if(type==='textarea')requestAnimationFrame(()=>grow(input));
  if(key==='category'){
-  const add=el('button','Add category','secondary');add.type='button';
+  const add=el('button','Add category','secondary small');add.type='button';
   const row=el('div',undefined,'category-add');row.hidden=true;
   const name=el('input');name.type='text';name.maxLength=80;name.setAttribute('aria-label','New category name');
-  const confirm=el('button','Use category','secondary');confirm.type='button';
-  const cancel=el('button','Cancel','secondary');cancel.type='button';
+  const confirm=el('button','Use category','secondary small');confirm.type='button';
+  const cancel=el('button','Cancel','secondary small');cancel.type='button';
   const apply=()=>{const value=name.value.trim().replace(/\s+/g,' ');if(!value){name.focus();return;}const existing=[...input.options].find(option=>option.value.toLowerCase()===value.toLowerCase());object.category=existing?existing.value:value;extraCategories.add(object.category);expandedItems.add(object.id);markDirty();render();document.getElementById(id)?.focus();};
   confirm.addEventListener('click',apply);name.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();apply();}});
   cancel.addEventListener('click',()=>{row.hidden=true;add.hidden=false;add.focus();});
   add.addEventListener('click',()=>{row.hidden=false;add.hidden=true;name.focus();});
-  row.append(name,confirm,cancel);wrapper.append(add,row,el('small','Choose an existing category or add a new one. It appears in the website filter after a visible item uses it and you publish.'));
+  row.append(name,confirm,cancel);wrapper.append(add,row);
  }
-
- if(type==='datetime')wrapper.append(el('small',['pickupAt','closesAt'].includes(key)?`Time zone: ${data.site.timezone}.`:`Time zone: ${data.site.timezone}. Optional ordering limits may be left empty. Configure the same limits in Square.`));
+ if(type==='datetime')wrapper.append(el('small',['pickupAt','closesAt'].includes(key)?`Time zone: ${data.site.timezone}.`:`Time zone: ${data.site.timezone}. Leave empty for no limit, and set the same limit in Square.`));
  if(typeof options==='string'){const help=el('small',options);help.id=id+'-help';input.setAttribute('aria-describedby',help.id);wrapper.append(help);}
- if(type==='photo'){
-  wrapper.append(el('small','Website crop preview (4:3). Take a horizontal photo with the food centered and a little space around it. The website crops the edges to fit this same shape; your original photo is kept.'));
-  if(object.image){const img=el('img',undefined,'photo-preview');img.src=photoSource(object.image);img.alt=object.imageAlt||'Current photo';wrapper.append(img);}
-  if(local){const upload=el('input',undefined,'upload-button');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.setAttribute('aria-label',`Upload photo for ${object.name}`);upload.addEventListener('change',async()=>{
-   const file=upload.files[0];if(!file)return;
-   if(file.size>5*1024*1024){say('Choose a JPG, PNG, or WebP smaller than 5 MB.',true);return;}
-   uploadBusy(1);upload.disabled=true;say('Uploading photo… Please wait before publishing.');
-   try{const res=await fetch('/api/photo',{method:'POST',headers:{'Content-Type':file.type,'X-File-Name':encodeURIComponent(file.name)},body:file});const result=await responseData(res);if(!res.ok)throw Error(result.error);if(result.pending)pendingPhotos.add(result.path);rememberPhoto(result.path,file);object.image=result.path;markDirty();render();say('Photo uploaded and previewed below. Add a description, then click Publish website to attach it to this item on the live menu.');}catch(error){say(error.message,true);}finally{uploadBusy(-1);upload.disabled=false;}
-  });wrapper.append(upload);}
-  else wrapper.append(el('small','Upload the photo to assets/food in GitHub, then enter its path here.'));
+ if(object===data.site&&standard[key]!==undefined&&type!=='textarea')input.placeholder=standard[key];
+ return wrapper;
+}
+async function upload(file){
+ if(file.size>5*1024*1024)throw Error('Choose a JPG, PNG, or WebP smaller than 5 MB.');
+ const res=await fetch('/api/photo',{method:'POST',headers:{'Content-Type':file.type,'X-File-Name':encodeURIComponent(file.name)},body:file});const result=await responseData(res);if(!res.ok)throw Error(result.error);
+ if(result.pending)pendingPhotos.add(result.path);rememberPhoto(result.path,file);return result.path;
+}
+function photoField(def,object,prefix){
+ const [key,label,,hint]=def;const id=`${prefix}-${key}`,site=object===data.site;
+ const wrapper=el('div',undefined,'field wide photo-field');wrapper.append(el('span',label,'field-title'));
+ const path=object[key]||(site?standard[key]:'');
+ const frame=el('div',undefined,'photo-frame'+(key==='heroImage'?' wide-photo':''));
+ if(path){const img=el('img',undefined,'photo-preview');img.src=photoSource(path);img.alt='';frame.append(img);}else frame.append(el('span','No photo yet','photo-empty'));
+ const side=el('div',undefined,'photo-side');
+ const altLabel=el('label','Describe the photo');altLabel.htmlFor=id+'Alt';
+ const alt=el('input');alt.type='text';alt.id=id+'Alt';alt.name=alt.id;alt.value=object[key+'Alt']||(site&&!object[key]?standard[key+'Alt']||'':'');
+ alt.addEventListener('input',()=>{alt.setCustomValidity('');object[key+'Alt']=alt.value;markDirty();});
+ side.append(altLabel,alt,el('small','A short sentence for people who can’t see it, e.g. “Slices of pumpkin pie on a white plate.”'));
+ const buttons=el('div',undefined,'photo-buttons');
+ if(local){
+  const pick=el('label',path?'Replace photo':'Upload a photo','button-like');const input=el('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.className='visually-hidden';input.setAttribute('aria-label',(path?'Replace ':'Upload ')+label.toLowerCase());pick.append(input);
+  input.addEventListener('change',async()=>{const file=input.files[0];if(!file)return;uploadBusy(1);input.disabled=true;say('Uploading photo… Please wait before publishing.');
+   try{object[key]=await upload(file);if(site||key==='image')object[key+'Alt']='';markDirty();render();say('Photo uploaded. Describe it, then save or publish.');document.getElementById(id+'Alt')?.focus();}catch(error){say(error.message,true);}finally{uploadBusy(-1);input.disabled=false;}});
+  buttons.append(pick);
  }
+ if(site&&object[key]){const reset=el('button','Use the original photo','secondary small');reset.type='button';reset.addEventListener('click',()=>{delete object[key];delete object[key+'Alt'];markDirty();render();});buttons.append(reset);}
+ side.append(buttons);
+ if(hint)side.append(el('small',hint));
+ else if(key==='image')side.append(el('small','The website shows photos in a 4:3 shape. A horizontal photo with the food centered works best; your original is kept.'));
+ const more=el('details',undefined,'advanced');more.append(el('summary','File path'));const raw=el('input');raw.type='text';raw.id=id;raw.name=id;raw.value=object[key]||'';raw.placeholder=site?standard[key]:'';raw.setAttribute('aria-label',label+' file path');raw.addEventListener('change',()=>{object[key]=raw.value.trim();markDirty();render();});more.append(raw,el('small',local?'Filled in for you when you upload.':'Upload the photo to assets/food in GitHub, then enter its path here.'));side.append(more);
+ const body=el('div',undefined,'photo-body');body.append(frame,side);wrapper.append(body);
  return wrapper;
 }
 function photoDeckEditor(object){
- if(object.squareVariationId)return el('p','Manage all photos for this linked item in Square. They sync in the same order, up to eight images.');
- const section=el('section',undefined,'field wide');section.append(el('h3','Additional photos'),el('small','Optional: add up to seven more photos. The main photo appears first. Menu photos rotate automatically; product pages also show thumbnails.'));
+ if(object.squareVariationId)return el('p','Manage all photos for this linked item in Square. They sync in the same order, up to eight images.','field wide note');
+ const section=el('div',undefined,'field wide extra-photos');section.append(el('span','More photos (optional)','field-title'),el('small','Up to seven more. The main photo comes first. Menu photos rotate on their own; item pages show thumbnails.'));
  const photos=object.photos||[];
  photos.forEach((photo,index)=>{
-  const row=el('div',undefined,'extra-photo-row');const img=el('img',undefined,'photo-preview');img.src=photoSource(photo.image);img.alt=photo.alt;
-  const label=el('label',`Describe photo ${index+2}`);const input=el('input');input.type='text';input.required=true;input.value=photo.alt;input.id=object.id+'-extra-'+index;label.htmlFor=input.id;
+  const row=el('div',undefined,'extra-photo-row');const img=el('img',undefined,'photo-thumb');img.src=photoSource(photo.image);img.alt='';
+  const box=el('div');const label=el('label',`Describe photo ${index+2}`);const input=el('input');input.type='text';input.required=true;input.value=photo.alt;input.id=object.id+'-extra-'+index;label.htmlFor=input.id;box.append(label,input);
   input.addEventListener('input',()=>{input.setCustomValidity('');photo.alt=input.value;markDirty();});
-  const remove=el('button','Remove photo','secondary');remove.type='button';remove.addEventListener('click',()=>{object.photos.splice(index,1);markDirty();render();});
-  const up=el('button','Move earlier','secondary');up.type='button';up.disabled=index===0;up.addEventListener('click',()=>{[photos[index-1],photos[index]]=[photos[index],photos[index-1]];markDirty();render();});
-  row.append(img,label,input,up,remove);section.append(row);
+  const up=el('button','↑','secondary small');up.type='button';up.title='Move earlier';up.setAttribute('aria-label','Move photo '+(index+2)+' earlier');up.disabled=index===0;up.addEventListener('click',()=>{[photos[index-1],photos[index]]=[photos[index],photos[index-1]];markDirty();render();});
+  const remove=el('button','Remove','secondary small');remove.type='button';remove.addEventListener('click',()=>{object.photos.splice(index,1);markDirty();render();});
+  row.append(img,box,up,remove);section.append(row);
  });
  if(local&&photos.length<7){
-  const label=el('label','Add more photos');const upload=el('input');upload.type='file';upload.multiple=true;upload.accept='image/jpeg,image/png,image/webp';upload.id=object.id+'-extra-upload';label.htmlFor=upload.id;
-  upload.addEventListener('change',async()=>{
-   const files=[...upload.files];if(files.length+photos.length>7){say('Choose at most seven additional photos in total.',true);return;}
-   upload.disabled=true;uploadBusy(1);
-   try{for(const file of files){if(file.size>5*1024*1024)throw Error('Each photo must be smaller than 5 MB.');const res=await fetch('/api/photo',{method:'POST',headers:{'Content-Type':file.type,'X-File-Name':encodeURIComponent(file.name)},body:file});const result=await responseData(res);if(!res.ok)throw Error(result.error);if(result.pending)pendingPhotos.add(result.path);rememberPhoto(result.path,file);object.photos??=[];object.photos.push({image:result.path,alt:''});markDirty();}say('Photos uploaded. Describe each photo, then save or publish.');}catch(error){say(error.message,true);}finally{uploadBusy(-1);render();}
-  });section.append(label,upload);
+  const pick=el('label','Add more photos','button-like secondary');const input=el('input');input.type='file';input.multiple=true;input.accept='image/jpeg,image/png,image/webp';input.className='visually-hidden';pick.append(input);
+  input.addEventListener('change',async()=>{
+   const files=[...input.files];if(files.length+photos.length>7){say('Choose at most seven additional photos in total.',true);return;}
+   input.disabled=true;uploadBusy(1);
+   try{for(const file of files){const path=await upload(file);object.photos??=[];object.photos.push({image:path,alt:''});markDirty();}say('Photos uploaded. Describe each photo, then save or publish.');}catch(error){say(error.message,true);}finally{uploadBusy(-1);render();}
+  });section.append(pick);
  }
  return section;
 }
-function addFields(defs,object,prefix){const grid=el('div',undefined,'field-grid');defs.forEach(def=>grid.append(field(def,object,prefix)));if(defs.some(def=>def[2]==='photo'))grid.append(photoDeckEditor(object));return grid;}
-const pickupFields=[['pickupAt','Pickup date & start time','datetime'],['window','Time window shown to customers (optional)','text','For example 10am–2pm. Leave empty to show the start time.'],['location','Pickup location (optional)','text','For example “Groton Farmers Market, 123 Main St”. Leave empty to use the Pickup address.'],['closesAt','Orders close','datetime']];
+function addFields(defs,object,prefix){const grid=el('div',undefined,'field-grid');defs.forEach(def=>grid.append(field(def,object,prefix)));if(defs.some(def=>def[0]==='image'))grid.append(photoDeckEditor(object));return grid;}
+function card(title,...content){const box=el('section',undefined,'editor-card');if(title)box.append(el('h2',title));box.append(...content);return box;}
+const pickupFields=[['pickupAt','Pickup date & start time','datetime'],['closesAt','Orders close','datetime'],['window','Time window shown to customers (optional)','text','For example 10am–2pm. Leave empty to show the start time.'],['location','Pickup location (optional)','text','For example “Groton Farmers Market, 123 Main St”. Leave empty to use the pickup address.']];
+const when=value=>value?new Date(value).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:data.site.timezone}):'No date yet';
 function pickupSection(){
- const section=el('section',undefined,'editor-section');section.append(el('h2','Pickup dates'),el('p','Customers choose one of these at checkout. Each date disappears from the cart once its orders close.'));
- const list=data.site.pickupDates;
+ const box=el('div');const list=data.site.pickupDates;
  list.forEach((p,index)=>{
-  const entry=el('div',undefined,'editor-entry');const past=p.closesAt&&Date.parse(p.closesAt)<=Date.now();
-  entry.append(el('h3',past?'Pickup date (orders closed — hidden from customers)':'Pickup date'),addFields(pickupFields,p,p.id));
-  const remove=el('button','Remove this date','secondary');remove.type='button';remove.addEventListener('click',()=>{list.splice(index,1);markDirty();render();});
-  entry.append(remove);section.append(entry);
+  const past=p.closesAt&&Date.parse(p.closesAt)<=Date.now();
+  const entry=card(null);entry.classList.add('pickup-entry');if(past)entry.classList.add('is-past');
+  const head=el('div',undefined,'card-head');head.append(el('h2',when(p.pickupAt)),el('span',past?'Orders closed · hidden from customers':'Customers can choose this','chip'+(past?'':' good')));
+  const remove=el('button','Remove','secondary small');remove.type='button';remove.addEventListener('click',()=>{list.splice(index,1);markDirty();render();});head.append(remove);
+  entry.append(head,addFields(pickupFields,p,p.id));box.append(entry);
  });
- if(!list.length)section.append(el('p','No pickup dates yet. Add one so customers can check out.'));
+ if(!list.length)box.append(el('p','No pickup dates yet. Add one so customers can check out.','empty'));
  const add=el('button','Add a pickup date','secondary');add.type='button';add.addEventListener('click',()=>{list.push({id:'pickup-'+crypto.randomUUID().slice(0,8),pickupAt:'',closesAt:'',window:'',location:''});markDirty();render();});
- section.append(add);return section;
+ box.append(add);return box;
+}
+function faqSection(){
+ if(!Array.isArray(data.site.faq))data.site.faq=structuredClone(standardFaq);
+ const list=data.site.faq,box=el('div');
+ box.append(card('Answered from your other settings',el('p','These questions are always on the FAQ page. Their answers come from other sections, so they stay up to date:'),(()=>{const ul=el('ul',undefined,'plain-list');[['How do I order?','written for you, and changes when ordering is open or closed'],['Where and when do I pick up?','Ordering → Pickup address and Pickup instructions'],['How far ahead should I order?','Ordering → Pre-order notice'],['Can I order several things together?','written for you'],['What if I have a food allergy?','the allergy answer above'],['Can I cancel or change an order?','the cancellation answer above']].forEach(([q,a])=>{const li=el('li');li.append(el('strong',q),document.createTextNode(' — '+a));ul.append(li);});return ul;})()));
+ const more=card('More questions');more.append(el('p','Shown after the questions above, in this order. Add anything customers often ask, like a privacy note.'));
+ list.forEach((q,index)=>{
+  const entry=el('div',undefined,'faq-entry');
+  const head=el('div',undefined,'card-head');head.append(el('h3',q.question||'New question'));
+  const controls=el('div',undefined,'entry-controls');
+  [['↑',-1,'Move up'],['↓',1,'Move down']].forEach(([t,step,name])=>{const b=el('button',t,'secondary small');b.type='button';b.title=name;b.setAttribute('aria-label',name+' — '+q.question);b.disabled=index+step<0||index+step>=list.length;b.addEventListener('click',()=>{[list[index],list[index+step]]=[list[index+step],list[index]];markDirty();render();});controls.append(b);});
+  const remove=el('button','Remove','secondary small');remove.type='button';remove.addEventListener('click',()=>{removeAction=()=>{list.splice(index,1);markDirty();render();};document.getElementById('remove-dialog').showModal();});controls.append(remove);
+  head.append(controls);entry.append(head,addFields([['question','Question','text'],['answer','Answer','textarea',bold]],q,'faq-'+q.id));
+  entry.querySelector('input').addEventListener('input',()=>{head.querySelector('h3').textContent=q.question||'New question';});
+  more.append(entry);
+ });
+ const add=el('button','Add a question','secondary');add.type='button';add.addEventListener('click',()=>{list.push({id:'q-'+crypto.randomUUID().slice(0,8),question:'',answer:''});markDirty();render();fields.querySelector('.faq-entry:last-of-type input')?.focus();});
+ more.append(add);box.append(more);return box;
+}
+function backupSection(){
+ const box=card('Backups',el('p','Download a copy of your content to keep, or to publish through GitHub Desktop. Downloading doesn’t change the website.'));
+ const row=el('div',undefined,'button-row');
+ [['site','Bakery details'],['preorders','Pre-order items'],['menu','Stand menu'],['events','Stops']].forEach(([name,text])=>{const b=el('button','Download '+text.toLowerCase(),'secondary small');b.type='button';b.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data[name],null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say(`Downloaded ${name}.json. This is a copy, not a published change.`);});row.append(b);});
+ const pick=el('label','Import a content file','button-like secondary small');const input=el('input');input.type='file';input.accept='application/json,.json';input.className='visually-hidden';pick.append(input);row.append(pick);
+ input.addEventListener('change',async()=>{
+  const file=input.files[0];if(!file)return;const name=file.name.replace(/\.json$/,'');
+  try{if(!['site','menu','preorders','events'].includes(name))throw Error('Choose site.json, menu.json, preorders.json or events.json.');const parsed=JSON.parse(await file.text());const valid=name==='site'?parsed&&typeof parsed==='object'&&!Array.isArray(parsed):Array.isArray(parsed);if(!valid)throw Error('That file has the wrong format.');if(name==='site'&&['name','email','timezone','currency'].some(k=>!(k in parsed)))throw Error('That bakery file is missing fields.');if(name!=='site'&&parsed.some(item=>!item||typeof item!=='object'||typeof item.id!=='string'||typeof item.name!=='string'||(['menu','preorders'].includes(name)&&!Array.isArray(item.dietary))))throw Error('That file has incomplete entries.');data[name]=parsed;markDirty();render();say(`Imported ${file.name} into your draft. Review it before saving.`);}catch(error){say('Could not import: '+error.message,true);}input.value='';
+ });
+ box.append(row);return box;
 }
 const expandedItems=new Set();
-function render(){
- fields.replaceChildren();
- if(current==='preorders'){
-  fields.append(el('p','Customers choose from the pickup dates you set under Bakery details → Pickup dates. Linked items get their name, price and photos from Square; edit ingredients, notes and visibility here.'));
- }
- if(hosted&&['menu','preorders'].includes(current)){const sync=el('button','Sync both menus from Square','secondary');sync.type='button';sync.addEventListener('click',()=>squarePanel(sync));fields.append(sync);}
- if(current==='site'){siteGroups.forEach(([heading,defs])=>{const section=el('section',undefined,'editor-section');section.append(el('h2',heading),addFields(defs,data.site,'site'));fields.append(section);});fields.append(pickupSection());}
- else{
-  data[current].forEach((object,index)=>{
-   const section=el('section',undefined,'editor-entry');
-   const head=el('div',undefined,'entry-header');
-   const panel=el('div',undefined,'entry-panel');panel.id=object.id+'-panel';
-   const isMenu=['menu','preorders'].includes(current);
-   let toggle;
-   if(isMenu){
-    section.classList.add('menu-entry');
-    const thumb=el('img',undefined,'entry-thumbnail');thumb.alt='';thumb.src=object.image?photoSource(object.image):'';thumb.hidden=!object.image;head.append(thumb);
-    const heading=el('h2');toggle=el('button',undefined,'entry-toggle');toggle.type='button';toggle.setAttribute('aria-controls',panel.id);
-    const title=el('span',object.name||'New bake');const arrow=el('span','▸','entry-arrow');arrow.setAttribute('aria-hidden','true');toggle.append(title,arrow);heading.append(toggle);head.append(heading);
-    const setOpen=open=>{panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)expandedItems.add(object.id);else expandedItems.delete(object.id);};
-    setOpen(expandedItems.has(object.id));toggle.addEventListener('click',()=>setOpen(panel.hidden));
-    panel.addEventListener('invalid',()=>setOpen(true),true);
-    panel.addEventListener('input',()=>{title.textContent=object.name||'New bake';thumb.hidden=!object.image;if(object.image)thumb.src=photoSource(object.image);});
-   }else head.append(el('h2',object.name||'New entry'));
-   const controls=el('div',undefined,'entry-controls');
-   if(isMenu){
-    const visibility=el('label',undefined,'entry-visibility');
-    const check=el('input');check.type='checkbox';check.checked=object.available;check.id=object.id+'-available';check.name=check.id;
-    check.setAttribute('aria-label','Show on menu — '+object.name);
-    section.classList.toggle('item-hidden',!object.available);
-    check.addEventListener('change',()=>{object.available=check.checked;section.classList.toggle('item-hidden',!check.checked);markDirty();});
-    visibility.append(check,el('span','Show on menu'));controls.append(visibility);
-   }
-   [['Move up',-1],['Move down',1]].forEach(([text,step])=>{const b=el('button',isMenu?(step<0?'↑':'↓'):text);b.type='button';b.setAttribute('aria-label',text+' — '+object.name);b.title=text;b.disabled=index+step<0||index+step>=data[current].length;b.addEventListener('click',()=>{[data[current][index],data[current][index+step]]=[data[current][index+step],data[current][index]];if(['menu','preorders'].includes(current))data[current].forEach((v,i)=>v.position=i+1);markDirty();render();document.getElementById(object.id+'-panel')?.closest('.editor-entry').querySelector('.entry-toggle')?.focus();});controls.append(b);});
-   const remove=el('button','Remove');remove.type='button';remove.className='secondary';remove.addEventListener('click',()=>{removeAction=()=>{data[current].splice(index,1);markDirty();render();};document.getElementById('remove-dialog').showModal();});
-   if(object.squareVariationId){
-    panel.append(el('p','Linked to Square. Name, price and photos update from Square. Manual sold-out and visibility controls stay here.'));
-    const photos=[...(object.image?[{image:object.image,alt:object.imageAlt}]:[]),...(object.photos||[])];
-    const gallery=el('div',undefined,'field wide');photos.forEach(photo=>{const img=el('img',undefined,'photo-preview');img.src=photoSource(photo.image);img.alt=photo.alt;gallery.append(img);});panel.append(gallery);
-   }
-   head.append(controls);panel.append(addFields(isMenu?menuFields.filter(def=>def[0]!=='available'&&(!object.squareVariationId||!['name','price','image','imageAlt','squareUrl'].includes(def[0]))&&(current==='preorders'||!['squareUrl','orderOpens','orderCloses'].includes(def[0]))):eventFields,object,object.id),remove);section.append(head,panel);fields.append(section);
-  });
-  if(!data[current].length)fields.append(el('p',['menu','preorders'].includes(current)?'No menu items yet. Add your first bake below.':'No stops planned yet. The website will show a friendly coming-soon note.'));
-  const add=el('button',['menu','preorders'].includes(current)?'Add a baked good':'Add a stop','secondary');add.type='button';add.addEventListener('click',()=>{
-   const id=(['menu','preorders'].includes(current)?'bake-':'stop-')+crypto.randomUUID().slice(0,8);
-   data[current].push(['menu','preorders'].includes(current)?{id,name:'New bake',description:'',price:0,category:'Pastries',available:true,soldOut:false,featured:false,seasonal:false,dietary:[],allergens:'',image:'',imageAlt:'',imageShape:'square',squareUrl:'',notes:'',storage:'',orderOpens:'',orderCloses:'',position:data[current].length+1}:{id,name:'New stop',address:'',start:'',end:'',mapUrl:'',description:'',status:'tentative',menuNote:''});expandedItems.add(id);markDirty();render();const cards=fields.querySelectorAll('.editor-entry');cards[cards.length-1].querySelector('.entry-panel input').focus();});fields.append(add);
- }
+function count(s){return s.collection?data[s.id].length:s.id==='pickupDates'?data.site.pickupDates.filter(p=>!p.closesAt||Date.parse(p.closesAt)>Date.now()).length:null;}
+function renderNav(){
+ const nav=document.getElementById('section-nav'),pick=document.getElementById('section-select');nav.replaceChildren();pick.replaceChildren();let group;
+ let box;
+ sections.forEach(s=>{
+  if(s.group!==group){group=s.group;box=el('div',undefined,'nav-group');box.append(el('h2',group));nav.append(box);const og=el('optgroup');og.label=group;pick.append(og);}
+  const b=el('button',undefined,'nav-item');b.type='button';b.append(el('span',s.title));const n=count(s);if(n!==null)b.append(el('span',String(n),'count'));
+  if(s.id==='banner')b.append(el('span',data.site.showBanner?'On':'Off','count'+(data.site.showBanner?' on':'')));
+  if(s.id===current)b.setAttribute('aria-current','page');b.addEventListener('click',()=>select(s.id));box.append(b);
+  const o=el('option',s.title);o.value=s.id;o.selected=s.id===current;pick.lastChild.append(o);
+ });
 }
-document.querySelector('.editor-tabs').addEventListener('click',event=>{const button=event.target.closest('[data-tab]');if(!button||!data)return;current=button.dataset.tab;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();});
+function select(id){current=id;render();window.scrollTo(0,0);}
+document.getElementById('section-select').addEventListener('change',event=>select(event.target.value));
+function entryCard(object,index){
+ const isMenu=['menu','preorders'].includes(current),list=data[current];
+ const section=el('section',undefined,'editor-card entry'+(isMenu?' menu-entry':''));
+ const head=el('div',undefined,'entry-header');const panel=el('div',undefined,'entry-panel');panel.id=object.id+'-panel';
+ const thumb=el('img',undefined,'entry-thumbnail');thumb.alt='';
+ const toggle=el('button',undefined,'entry-toggle');toggle.type='button';toggle.setAttribute('aria-controls',panel.id);
+ const title=el('span',object.name||(isMenu?'New bake':'New stop'),'entry-title'),meta=el('span',undefined,'entry-meta');
+ const arrow=el('span','›','entry-arrow');arrow.setAttribute('aria-hidden','true');
+ const describe=()=>{title.textContent=object.name||(isMenu?'New bake':'New stop');
+  meta.replaceChildren();const bits=isMenu?['$'+Number(object.price||0).toFixed(2),object.category]:[when(object.start),object.address];meta.append(document.createTextNode(bits.filter(Boolean).join(' · ')));
+  if(isMenu){if(!object.available)meta.append(el('span','Hidden','chip'));if(object.soldOut)meta.append(el('span','Sold out','chip warn'));if(object.squareVariationId)meta.append(el('span','Square','chip good'));}
+  else meta.append(el('span',object.status,'chip'+(object.status==='confirmed'?' good':object.status==='cancelled'?' warn':'')));
+  if(isMenu){thumb.hidden=!object.image;if(object.image)thumb.src=photoSource(object.image);}};
+ if(isMenu)toggle.append(thumb);const words=el('span',undefined,'entry-words');words.append(title,meta);toggle.append(words,arrow);head.append(toggle);describe();
+ const setOpen=open=>{panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));section.classList.toggle('open',open);if(open)expandedItems.add(object.id);else expandedItems.delete(object.id);};
+ setOpen(expandedItems.has(object.id));toggle.addEventListener('click',()=>setOpen(panel.hidden));
+ panel.addEventListener('invalid',()=>setOpen(true),true);panel.addEventListener('input',describe);panel.addEventListener('change',describe);
+ const controls=el('div',undefined,'entry-controls');
+ if(isMenu){
+  const visibility=el('label',undefined,'switch small');
+  const check=el('input');check.type='checkbox';check.checked=object.available;check.id=object.id+'-available';check.name=check.id;
+  check.setAttribute('aria-label','Show on the website — '+object.name);section.classList.toggle('item-hidden',!object.available);
+  check.addEventListener('change',()=>{object.available=check.checked;section.classList.toggle('item-hidden',!check.checked);describe();markDirty();renderNav();});
+  visibility.append(check,el('span','Show'));controls.append(visibility);
+ }
+ [['Move up',-1,'↑'],['Move down',1,'↓']].forEach(([text,step,glyph])=>{const b=el('button',glyph,'secondary small');b.type='button';b.setAttribute('aria-label',text+' — '+object.name);b.title=text;b.disabled=index+step<0||index+step>=list.length;b.addEventListener('click',()=>{[list[index],list[index+step]]=[list[index+step],list[index]];if(isMenu)list.forEach((v,i)=>v.position=i+1);markDirty();render();document.getElementById(object.id+'-panel')?.closest('.entry').querySelector('.entry-toggle')?.focus();});controls.append(b);});
+ head.append(controls);
+ if(object.squareVariationId){
+  panel.append(el('p','Linked to Square. The name, price and photos come from Square. Sold out and visibility stay here.','note'));
+  const photos=[...(object.image?[{image:object.image,alt:object.imageAlt}]:[]),...(object.photos||[])];
+  const gallery=el('div',undefined,'square-gallery');photos.forEach(photo=>{const img=el('img',undefined,'photo-thumb');img.src=photoSource(photo.image);img.alt=photo.alt||'';gallery.append(img);});if(photos.length)panel.append(gallery);
+ }
+ const defs=isMenu?menuFields.filter(def=>(!object.squareVariationId||!['name','price','image','squareUrl'].includes(def[0]))&&(current==='preorders'||!['squareUrl','orderOpens','orderCloses'].includes(def[0]))):eventFields;
+ const remove=el('button',isMenu?'Remove this item':'Remove this stop','secondary danger');remove.type='button';remove.addEventListener('click',()=>{removeAction=()=>{list.splice(index,1);markDirty();render();};document.getElementById('remove-dialog').showModal();});
+ panel.append(addFields(defs,object,object.id),remove);section.append(head,panel);return section;
+}
+function render(){
+ const s=sectionOf(current);renderNav();
+ const head=document.getElementById('section-head');head.replaceChildren();
+ const top=el('div',undefined,'section-top');top.append(el('p',s.group,'kicker'));head.append(top,el('h1',s.title),el('p',s.where,'where'));
+ if(s.link!==undefined){const a=el('a','See it on the website ↗','see-it');a.href='../'+s.link;a.target='_blank';a.rel='noopener';head.append(a);}
+ fields.replaceChildren();
+ if(s.note)fields.append(el('p',s.note,'note'));
+ if(s.collection){
+  if(s.fields)fields.append(card('Page wording',addFields(s.fields,data.site,'site')));
+  if(hosted&&['menu','preorders'].includes(current)){const sync=el('button','Sync both menus from Square','secondary');sync.type='button';sync.addEventListener('click',()=>squarePanel(sync));const bar=el('div',undefined,'button-row');bar.append(sync);fields.append(bar);}
+  const isMenu=['menu','preorders'].includes(current);
+  if(data[current].length){const all=el('div',undefined,'button-row quiet');const open=el('button','Open all','link-button');open.type='button';open.addEventListener('click',()=>{data[current].forEach(o=>expandedItems.add(o.id));render();});const close=el('button','Close all','link-button');close.type='button';close.addEventListener('click',()=>{data[current].forEach(o=>expandedItems.delete(o.id));render();});all.append(open,close);fields.append(all);}
+  data[current].forEach((object,index)=>fields.append(entryCard(object,index)));
+  if(!data[current].length)fields.append(el('p',isMenu?'No items yet. Add your first bake below.':'No stops planned yet.','empty'));
+  const add=el('button',isMenu?'Add a baked good':'Add a stop','secondary');add.type='button';add.addEventListener('click',()=>{
+   const id=(isMenu?'bake-':'stop-')+crypto.randomUUID().slice(0,8);
+   data[current].push(isMenu?{id,name:'New bake',description:'',price:0,category:'Pastries',available:true,soldOut:false,featured:false,seasonal:false,dietary:[],allergens:'',image:'',imageAlt:'',imageShape:'square',squareUrl:'',notes:'',storage:'',orderOpens:'',orderCloses:'',position:data[current].length+1}:{id,name:'New stop',address:'',start:'',end:'',mapUrl:'',description:'',status:'tentative',menuNote:''});expandedItems.add(id);markDirty();render();const cards=fields.querySelectorAll('.entry');cards[cards.length-1].querySelector('.entry-panel input').focus();});fields.append(add);
+ }
+ else if(s.fields)fields.append(card(null,addFields(s.fields,data.site,'site')));
+ if(s.custom)fields.append(s.custom());
+}
 document.getElementById('confirm-remove').addEventListener('click',()=>{removeAction?.();document.getElementById('remove-dialog').close();});
 document.getElementById('cancel-remove').addEventListener('click',()=>document.getElementById('remove-dialog').close());
 form.noValidate=true;
@@ -217,11 +313,9 @@ form.addEventListener('submit',async event=>{
  if(uploading){say('Wait for your photos to finish uploading, then publish.',true);return;}
  const missing=missingPhotoDescription();
  if(missing){
-  current=missing.collection;expandedItems.add(missing.item.id);
-  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===current)));
-  render();const input=document.getElementById(missing.id);
+  if(missing.item)expandedItems.add(missing.item.id);select(missing.section);const input=document.getElementById(missing.id);
   input.setCustomValidity('Describe this photo before publishing.');input.focus();input.reportValidity();
-  say('Not published yet: add a photo description for “'+missing.item.name+'”, then publish again.',true);return;
+  say('Not published yet: describe the photo for '+missing.name+', then publish again.',true);return;
  }
  if(!form.reportValidity())return;
  const save=document.getElementById('save');save.disabled=true;
@@ -253,11 +347,6 @@ document.getElementById('discard').addEventListener('click',async()=>{
  try{const res=await fetch('/api/draft/discard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:draftVersion})});const result=await responseData(res);if(!res.ok)throw Error(result.error);dirty=false;location.reload();}
  catch(error){say('Draft not discarded: '+error.message,true);}
 });
-document.getElementById('download').addEventListener('click',()=>{if(!form.reportValidity())return;const blob=new Blob([JSON.stringify(data[current],null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download=current+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say(`Downloaded ${current}.json. This is a draft, not a published change. If you edited other tabs, download each of those too.`);});
-document.getElementById('import').addEventListener('change',async event=>{
- const file=event.target.files[0];if(!file)return;
- try{if(file.name!==current+'.json')throw Error(`Choose ${current}.json for this tab.`);const parsed=JSON.parse(await file.text());const valid=current==='site'?parsed&&typeof parsed==='object'&&!Array.isArray(parsed):Array.isArray(parsed);if(!valid)throw Error('That file has the wrong format.');if(current==='site'&&Object.keys(data.site).some(k=>!(k in parsed)))throw Error('That bakery file is missing fields.');if(current!=='site'&&parsed.some(item=>!item||typeof item!=='object'||typeof item.id!=='string'||typeof item.name!=='string'||(['menu','preorders'].includes(current)&&!Array.isArray(item.dietary))))throw Error('That file has incomplete entries.');data[current]=parsed;markDirty();render();say('Imported into your draft. Review the fields before saving.');}catch(error){say('Could not import: '+error.message,true);}event.target.value='';
-});
 window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue='';}});
 document.addEventListener('visibilitychange',()=>{if(drafts&&document.visibilityState==='hidden'&&dirty)saveDraft().catch(()=>{});});
 function showDraftNotice(){
@@ -271,12 +360,12 @@ function showDraftNotice(){
   if(!res.headers.get('Content-Type')?.includes('application/json'))throw Error('The content request did not return editor data. Open /api/content in this signed-in browser to check its Access login or error page.');
   const result=await responseData(res);
   if(!res.ok)throw Error(typeof result.error==='string'?result.error:`Content request failed (${res.status}).`);
-  data=result.data;data.site.showStandMenu??=true;data.site.pickupDates??=[];data.site.pickupAddress??='';data.site.showPreorderMenu??=true;data.preorders??=[];revision=result.revision||'';local=result.capabilities?.write===true;hosted=result.capabilities?.mode==='publish';
+  data=result.data;data.site.showStandMenu??=true;data.site.showBanner??=false;data.site.pickupDates??=[];data.site.pickupAddress??='';data.site.showPreorderMenu??=true;data.preorders??=[];revision=result.revision||'';local=result.capabilities?.write===true;hosted=result.capabilities?.mode==='publish';
   drafts=result.capabilities?.drafts===true;draftVersion=result.draft?.version||0;squarePending=!!result.squarePending;liveSquare=result.capabilities?.liveSquare===true;(result.pendingPhotos||[]).forEach(path=>pendingPhotos.add(path));
   document.getElementById('save').textContent=hosted?'Publish website':'Save & preview';
   document.getElementById('publishing-help').textContent=hosted?'Publish website sends your changes to Cloudflare through the repository. The live site updates after its build succeeds. Uploaded photos are stored immediately; publish the item to show its photo on the menu.':'Save & preview updates this computer only. Publish those changes using GitHub Desktop. Downloading a file does not publish it.';
   document.getElementById('editor-mode').textContent=hosted?'Signed-in publishing · Edit products and stops, upload photos, then Publish website. Changes go live after Cloudflare finishes building.':local?'Local notebook · Save & preview updates this computer only. Your live site changes after you publish through GitHub Desktop.':'Authenticated download mode · Changes stay in this browser until downloaded. Publish through GitHub Desktop, or use Start Whisk.command for local saving. Hosted saves and uploads are disabled.';
-  document.getElementById('save').disabled=!local;document.getElementById('download').disabled=false;render();
+  document.getElementById('save').disabled=!local;render();
   if(drafts){
    document.getElementById('publishing-help').textContent='Your edits and photos save automatically as a draft on the server, so you can close this page and come back. Publish website puts the whole draft live in one update; the site changes after Cloudflare finishes building (a few minutes). Square changes also wait for your next publish.';
    showDraftNotice();

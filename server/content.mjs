@@ -4,6 +4,7 @@ const fail=message=>{throw new PublishError(400,message);};
 const siteStrings='name tagline status statusNote heroHeading heroText aboutHeading aboutText aboutNote hours pickup cutoff refunds allergens footerNote domain basePath currency timezone email phone instagram facebook squareUrl serviceArea socialImage socialImageAlt orderOpens orderCloses'.split(' ');
 const itemStrings='id name description category allergens image imageAlt imageShape squareUrl notes storage orderOpens orderCloses'.split(' ');
 const itemBools='available soldOut featured seasonal'.split(' ');
+const wording='heroPhrase heroButton heroImage heroImageAlt standHeading preorderHeading preorderIntro preorderPageHeading menuPageHeading findKicker findHeading aboutImage aboutImageAlt faqHeading faqIntro contactHeading contactIntro contactNote privacyHeading privacyText privacyDate'.split(' ');
 const eventStrings='id name address start end mapUrl description status menuNote'.split(' ');
 function shape(obj,strings,bools=[],numbers=[],arrays=[]){
  if(!obj||typeof obj!=='object'||Array.isArray(obj))fail('Invalid content entry.');
@@ -25,7 +26,12 @@ export function validateContent(data,files){
  if(!data||typeof data!=='object'||!['events,menu,site','events,menu,preorders,site'].includes(Object.keys(data).sort().join(',')))fail('Content must contain site, menu and events only.');
  const {site,menu,events}=data;const preorders=data.preorders??[];
  if(!Array.isArray(preorders)||preorders.length>200)fail('Keep pre-orders below 200 entries.');
- const {showStandMenu,showPreorderMenu,pickupDates,pickupAddress,...siteCore}=site;
+ const {showStandMenu,showPreorderMenu,pickupDates,pickupAddress,showBanner,bannerText,faq,...rest}=site;
+ const siteCore={},extra={};for(const [k,v] of Object.entries(rest))(wording.includes(k)?extra:siteCore)[k]=v;
+ for(const [k,v] of Object.entries(extra))if(typeof v!=='string'||v.length>(k==='privacyText'?20000:4000))fail(`${k} must be text of at most ${k==='privacyText'?'20,000':'4,000'} characters.`);
+ if(faq!==undefined){if(!Array.isArray(faq)||faq.length>30)fail('Keep the FAQ under 30 questions.');for(const q of faq){shape(q,['id','question','answer']);if(!q.question.trim()||q.question.length>300||q.answer.length>4000)fail('Each FAQ entry needs a question (under 300 characters) and an answer.');}}
+ if(showBanner!==undefined&&typeof showBanner!=='boolean')fail('Show banner must be true or false.');
+ if(bannerText!==undefined&&(typeof bannerText!=='string'||bannerText.length>600))fail('Keep the banner message under 600 characters.');
  if(pickupAddress!==undefined&&(typeof pickupAddress!=='string'||pickupAddress.length>200))fail('Keep the pickup address under 200 characters.');
  if(pickupDates!==undefined){
   if(!Array.isArray(pickupDates)||pickupDates.length>60)fail('Keep pickup dates below 60 entries.');
@@ -46,7 +52,7 @@ export function validateContent(data,files){
  if(site.email&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(site.email))fail('Invalid contact email.');
  for(const k of ['instagram','facebook','squareUrl'])url(site[k],k==='squareUrl');
  const asset=path=>{if(squareImage(path))return;if(path&&(!/^assets\/[A-Za-z0-9_./-]+\.(svg|jpg|jpeg|png|webp)$/i.test(path)||path.includes('..')||!files.has(path)))fail('Choose an existing uploaded image.');};
- asset(site.socialImage);if(site.socialImage&&!site.socialImageAlt.trim())fail('Describe the sharing image.');window(site);
+ asset(site.socialImage);for(const k of ['heroImage','aboutImage']){asset(extra[k]);if(extra[k]&&!String(extra[k+'Alt']||'').trim())fail('Describe the photo you chose for the homepage.');}if(site.socialImage&&!site.socialImageAlt.trim())fail('Describe the sharing image.');window(site);
  let ids=new Set();
  for(const i of [...menu,...preorders]){const {photos,squareVariationId,...core}=i;if(squareVariationId!==undefined&&(typeof squareVariationId!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(squareVariationId)))fail('Invalid Square variation.');shape(core,itemStrings,itemBools,['price','position'],['dietary']);if(photos!==undefined){if(!Array.isArray(photos)||photos.length>7)fail('Use at most seven additional photos.');for(const photo of photos){shape(photo,['image','alt']);if(!photo.image||!photo.alt.trim())fail('Describe each additional photo.');asset(photo.image);}}if(!/^[a-z0-9-]+$/.test(i.id)||ids.has(i.id)||!i.name.trim()||!i.category.trim())fail('Each item needs a unique ID, name and category.');ids.add(i.id);
  if(i.price<0||i.price>100000||!Number.isInteger(i.position))fail('Invalid price or position.');

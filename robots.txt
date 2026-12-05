@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /editor/
+Sitemap: https://www.whiskbakedbycindy.com/sitemap.xml

@@ -181,3 +181,59 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn('src="'+image+'"',page)
         self.assertIn('data-product-gallery',page)
         self.assertNotIn(image,build.public_assets(data))
+    def test_homepage_banner_shows_only_when_on(self):
+        data=build.read_data();data['site'].update(showBanner=True,bannerText='**Closed** until <Monday>')
+        build.validate(data)
+        pages=build.render(data)
+        self.assertIn('class="home-banner"',pages['index.html'])
+        self.assertIn('<strong>Closed</strong> until &lt;Monday&gt;',pages['index.html'])
+        self.assertNotIn('home-banner',pages['faq/index.html'])
+        data['site']['showBanner']=False
+        self.assertNotIn('home-banner',build.render(data)['index.html'])
+        data['site'].update(showBanner=True,bannerText='   ')
+        self.assertNotIn('home-banner',build.render(data)['index.html'])
+        data['site']['showBanner']='yes'
+        with self.assertRaises(ValueError):build.validate(data)
+        data['site'].update(showBanner=True,bannerText='x'*601)
+        with self.assertRaises(ValueError):build.validate(data)
+    def test_editor_wording_reaches_every_page(self):
+        data=build.read_data();site=data['site']
+        site.update(heroPhrase='Fresh pies.\nEvery week.',heroButton='Order now',preorderHeading='Holiday pies.',preorderIntro='Order by Friday.',preorderPageHeading='All pies.',findKicker='Where',findHeading='Come visit.',faqHeading='Questions.',faqIntro='Ask away.',contactHeading='Hi there.',contactIntro='Write any time.',contactNote='No card numbers, please.',footerNote='See you soon.')
+        site['faq']=[{'id':'privacy','question':'What do you keep about me?','answer':'Only your order.\n\nNothing else.'}]
+        build.validate(data);pages=build.render(data)
+        home=pages['index.html']
+        for text in ['Fresh pies.<br><span>Every week.</span>','Order now','Holiday pies.','Order by Friday.','Where','Come visit.','See you soon.']:
+            self.assertIn(text,home)
+        self.assertIn('All pies.',pages['preorder/index.html'])
+        faq=pages['faq/index.html']
+        for text in ['Questions.','Ask away.','What do you keep about me?','<p>Only your order.</p><p>Nothing else.</p>','How do I order?']:
+            self.assertIn(text,faq)
+        self.assertNotIn('tracking cookies',faq)
+        for text in ['Hi there.','Write any time.','No card numbers, please.']:
+            self.assertIn(text,pages['contact/index.html'])
+    def test_empty_wording_falls_back_and_bad_values_fail(self):
+        data=build.read_data();data['site'].update(heroButton='',findHeading='   ')
+        build.validate(data);home=build.render(data)['index.html']
+        self.assertIn('Treat yourself',home);self.assertIn('Find Whisk.',home);self.assertIn('tracking cookies',build.render(data)['faq/index.html'])
+        for bad in [{'heroButton':5},{'faq':[{'id':'x','question':'','answer':'a'}]},{'faq':[{'id':'x','question':'q'}]},{'heroImage':'assets/food/missing.jpg','heroImageAlt':'x'},{'aboutImage':'assets/splashscreen/about.webp','aboutImageAlt':''}]:
+            broken=copy.deepcopy(data);broken['site'].update(bad)
+            with self.assertRaises(ValueError):build.validate(broken)
+    def test_homepage_photos_can_be_swapped(self):
+        data=build.read_data();data['site'].update(heroImage='assets/splashscreen/bottom.jpg',heroImageAlt='Hydrangeas',aboutImage='assets/splashscreen/bottom2.webp',aboutImageAlt='Fence')
+        build.validate(data);home=build.render(data)['index.html']
+        self.assertIn('src="/assets/splashscreen/bottom.jpg"',home);self.assertIn('alt="Hydrangeas"',home);self.assertIn('/assets/splashscreen/bottom2.webp',home)
+        self.assertNotIn('airstream3',home)
+        self.assertIn('assets/splashscreen/bottom.jpg',build.public_assets(data))
+    def test_privacy_page_is_editable_and_optional(self):
+        data=build.read_data();data['site'].update(privacyHeading='Your privacy',privacyDate='June 1, 2027',privacyText='Intro line.\n\n## Sharing\nWe share only when:\n- paying\n- the law asks\n\nmail@example.com')
+        build.validate(data);pages=build.render(data)
+        page=pages['privacy/index.html']
+        for text in ['<h1>Your privacy</h1>','Effective Date: June 1, 2027','<h2>Sharing</h2>','<ul><li>paying</li><li>the law asks</li></ul>','href="mailto:mail@example.com"']:
+            self.assertIn(text,page)
+        self.assertIn('href="/privacy/"',pages['index.html'])
+        data['site']['privacyText']=' '
+        pages=build.render(data)
+        self.assertNotIn('privacy/index.html',pages)
+        self.assertNotIn('/privacy/',pages['index.html'])
+        data['site']['privacyText']='<script>alert(1)</script>'
+        self.assertNotIn('<script>alert',build.render(data)['privacy/index.html'])

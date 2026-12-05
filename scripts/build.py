@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+from wording import STANDARD, words, faq as faq_list
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'coming_soon':'Coming soon', 'open_today':'Open today', 'preorders_open':'Preorders open', 'preorders_closed':'Preorders closed', 'sold_out':'Sold out', 'closed':'Closed for the day', 'next_popup':'Next pop-up'}
@@ -50,17 +51,29 @@ def validate(data):
     if not isinstance(data.get('preorders', []), list):
         raise ValueError('Pre-orders must be a list.')
     required = ['name','tagline','status','statusNote','heroHeading','heroText','aboutHeading','aboutText','aboutNote','hours','pickup','cutoff','refunds','allergens','footerNote','domain','basePath','currency','timezone','email','phone','instagram','facebook','squareUrl','serviceArea','socialImage','socialImageAlt','orderOpens','orderCloses']
-    if set(site) - {'showStandMenu','showPreorderMenu','pickupDates','pickupAddress'} != set(required) | {'demo','orderingEnabled'}:
+    optional = {'showStandMenu','showPreorderMenu','pickupDates','pickupAddress','showBanner','bannerText','faq','privacyText','privacyDate'} | set(STANDARD)
+    if set(site) - optional != set(required) | {'demo','orderingEnabled'}:
         raise ValueError('Unknown or missing site fields. Never store credentials in content.')
     if not isinstance(site.get('pickupAddress',''), str):
         raise ValueError('Unknown or missing site fields. Never store credentials in content.')
+    if not isinstance(site.get('bannerText',''), str) or len(site.get('bannerText','')) > 600:
+        raise ValueError('Keep the banner message under 600 characters.')
+    for key in ('privacyText','privacyDate'):
+        if key in site and (not isinstance(site[key], str) or len(site[key]) > 20000):
+            raise ValueError(f'Site: {key} must be text of at most 20,000 characters.')
+    for key in STANDARD:
+        if key in site and (not isinstance(site[key], str) or len(site[key]) > 4000):
+            raise ValueError(f'Site: {key} must be text of at most 4,000 characters.')
+    questions = site.get('faq', [])
+    if not isinstance(questions, list) or len(questions) > 30 or any(not isinstance(q, dict) or set(q) != {'id','question','answer'} or not all(isinstance(v, str) for v in q.values()) or not q['question'].strip() or len(q['question']) > 300 or len(q['answer']) > 4000 for q in questions):
+        raise ValueError('Each FAQ entry needs a question (under 300 characters) and an answer.')
     pickup_dates = site.get('pickupDates', [])
     if not isinstance(pickup_dates, list) or len(pickup_dates) > 60 or any(not isinstance(p, dict) or set(p) - {'location'} != {'id','pickupAt','closesAt','window'} or not all(isinstance(v, str) for v in p.values()) for p in pickup_dates):
         raise ValueError('Pickup dates are invalid.')
     for key in required:
         if not isinstance(site.get(key), str):
             raise ValueError(f'Site: {key} must be text.')
-    for key in ['demo','orderingEnabled'] + [key for key in ['showStandMenu','showPreorderMenu'] if key in site]:
+    for key in ['demo','orderingEnabled'] + [key for key in ['showStandMenu','showPreorderMenu','showBanner'] if key in site]:
         if not isinstance(site.get(key), bool):
             raise ValueError(f'Site: {key} must be true or false.')
     if site['status'] not in STATUSES:
@@ -89,6 +102,10 @@ def validate(data):
         if path and (not path.startswith('assets/') or '..' in path or not re.fullmatch(r'[A-Za-z0-9_./-]+',path) or not (ROOT/path).is_file() or not (ROOT/path).resolve().is_relative_to(ROOT.resolve()) or Path(path).suffix.lower() not in {'.svg','.jpg','.jpeg','.png','.webp'}):
             raise ValueError(f'Image not found in assets: {path}')
     asset(site['socialImage'])
+    for key in ('heroImage','aboutImage'):
+        asset(site.get(key,''))
+        if site.get(key) and not site.get(key+'Alt','').strip():
+            raise ValueError('Describe the photo you chose for the homepage.')
     if site['socialImage'] and not site['socialImageAlt'].strip():
         raise ValueError('A social image needs descriptive alt text.')
     def window(obj):
@@ -290,10 +307,11 @@ def render(data, now=None):
     about = intro('',site['aboutHeading'].replace('\n',' '))+f'''<section class="about-layout">{trailer}<div class="prose"><p class="lede">{e(site["aboutText"])}</p><p>{e(site["aboutNote"])}</p>{action("Find the trailer",page("find-us/"))}</div></section>'''
     find = intro('Locations & hours','Find Whisk.')+f'''<section class="find-layout"><div><h2 class="sr-only">Upcoming stops</h2>{event_list()}</div><aside class="paper-note"><h2>Before you visit</h2><strong class="meta" data-business-status>{e(STATUSES[site["status"]])}</strong><p>{e(site["statusNote"])}</p><p>{e(site["hours"])}</p>'''+ (f'<p>{e(site["serviceArea"])}</p>' if site['serviceArea'] else '')+socials()+'</aside></section>'
     live = site['orderingEnabled'] and not site['demo']
-    questions = [('How do I order?', 'Add pre-order items to your cart, choose a pickup date, then pay securely on Square. Square sends your receipt.' if live else 'Ordering is not open yet. You can try the cart on Whisk; no order is sent and no payment is taken. Once connected, checkout will send your complete order to Square for payment and pickup confirmation.'),('Where and when do I pick up?',(('Pickup address: '+site['pickupAddress'].strip()+'. ') if site.get('pickupAddress','').strip() else '')+site['pickup']),('How far ahead should I order?',site['cutoff'].strip()+' Everyday stand items are not available to order online.'),('Can I order several things together?','Yes. Add items to your Whisk cart, then review everything together before paying on Square.' if live else 'Yes. Add items to your Whisk cart, then review everything together. Checkout is not open yet. Pickup availability and preparation time will be confirmed before payment.'),('What if I have a food allergy?',site['allergens']),('Can I cancel or change an order?',site['refunds']),('How do I know my order went through?','Look for Square’s confirmation and receipt. If checkout fails or you’re unsure whether you paid, check for a receipt and contact Cindy before trying again. A visit to this website is not proof of payment.'),('How should I store my baked goods?','Look for storage notes in each menu item’s details, or ask Cindy when you collect your order.'),('Does this website use tracking cookies?','We haven’t added advertising trackers, analytics, or tracking cookies. The hosting provider may keep standard security logs. Square and social platforms have their own privacy policies when you visit their websites.')]
-    bold = lambda t: re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)  # **bold** from the editor
-    faq = intro('','Good to know.','Ordering, pickup, and ingredients.')+'<div class="faq-list">'+''.join(f'<details><summary>{e(q)}</summary><p>{bold(e(a))}</p></details>' for q,a in questions)+'</div>'+f'<div class="faq-contact"><p>Have another question?</p>{action("Contact Cindy","mailto:"+site["email"],"text-link")}</div>'
-    contact_page = intro('','Say hello.','For questions about the menu, pickup, or an existing order.')+f'''<section class="info-pair contact-info"><div><h2>Contact Cindy</h2>{contact()}<p class="small muted">For an existing order, include your order number and pickup date. Please don’t send card details.</p></div><div><h2>Follow Whisk</h2>{socials()}<button class="text-link" type="button" id="share-site" hidden>Copy website link</button><p class="small" id="share-message" role="status"></p></div></section>'''
+    questions = [('How do I order?', 'Add pre-order items to your cart, choose a pickup date, then pay securely on Square. Square sends your receipt.' if live else 'Ordering is not open yet. You can try the cart on Whisk; no order is sent and no payment is taken. Once connected, checkout will send your complete order to Square for payment and pickup confirmation.'),('Where and when do I pick up?',(('Pickup address: '+site['pickupAddress'].strip()+'. ') if site.get('pickupAddress','').strip() else '')+site['pickup']),('How far ahead should I order?',site['cutoff'].strip()+' Everyday stand items are not available to order online.'),('Can I order several things together?','Yes. Add items to your Whisk cart, then review everything together before paying on Square.' if live else 'Yes. Add items to your Whisk cart, then review everything together. Checkout is not open yet. Pickup availability and preparation time will be confirmed before payment.'),('What if I have a food allergy?',site['allergens']),('Can I cancel or change an order?',site['refunds'])]+[(q['question'],q['answer']) for q in faq_list(site)]
+    bold = lambda t: re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
+    lines = lambda t: '</p><p>'.join(part.strip().replace('\n', '<br>') for part in re.split(r'\n\s*\n', t) if part.strip())
+    faq = intro('',words(site,'faqHeading'),words(site,'faqIntro'))+'<div class="faq-list">'+''.join(f'<details><summary>{e(q)}</summary><p>{lines(bold(e(a)))}</p></details>' for q,a in questions)+'</div>'+f'<div class="faq-contact"><p>Have another question?</p>{action("Contact Cindy","mailto:"+site["email"],"text-link")}</div>'
+    contact_page = intro('',words(site,'contactHeading'),words(site,'contactIntro'))+f'''<section class="info-pair contact-info"><div><h2>Contact Cindy</h2>{contact()}<p class="small muted">{e(words(site,'contactNote'))}</p></div><div><h2>Follow Whisk</h2>{socials()}<button class="text-link" type="button" id="share-site" hidden>Copy website link</button><p class="small" id="share-message" role="status"></p></div></section>'''
     order = intro('','Order from Whisk.')+f'''<section class="order-panel"><h2>{"Order through Square" if can_order(site,now) else "Ordering is closed."}</h2><p data-order-message>{"Payment and confirmation happen securely on Square." if can_order(site,now) else "You can browse the menu while ordering is closed."}</p>{order_action()}<p>{e(site["pickup"])}</p>{action("Trouble with checkout? Contact Cindy","mailto:"+site["email"],"text-link")}</section>'''
     missing = intro('404','Page not found.','The page may have moved, or the link may be incorrect.')+f'<div class="actions">{action("Back to Whisk",page(""))} {action("See the menu",page("menu/"),"text-link")}</div>'
     bodies = {'':home,'menu/':menu_page,'about/':about,'find-us/':find,'faq/':faq,'contact/':contact_page,'order/':order,'404.html':missing}
@@ -327,7 +345,7 @@ def render(data, now=None):
             html = html.replace('{{'+k+'}}',v)
         outputs[route+'index.html' if route.endswith('/') or not route else route] = html
     if origin and not site['demo']:
-        urls = ''.join(f'<url><loc>{e(origin+page(r))}</loc></url>' for r in list(ROUTES)+['menu/'+i['id']+'/' for i in visible]+['preorder/']+['preorder/'+i['id']+'/' for i in data.get('preorders',[]) if i['available']] if r not in ('404.html','about/','find-us/'))
+        urls = ''.join(f'<url><loc>{e(origin+page(r))}</loc></url>' for r in list(ROUTES)+['menu/'+i['id']+'/' for i in visible]+['preorder/']+(['privacy/'] if site.get('privacyText','').strip() else [])+['preorder/'+i['id']+'/' for i in data.get('preorders',[]) if i['available']] if r not in ('404.html','about/','find-us/'))
         outputs['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls+'</urlset>'
         outputs['robots.txt'] = 'User-agent: *\nAllow: /\nDisallow: '+page('editor/')+'\nSitemap: '+origin+page('sitemap.xml')+'\n'
     else:
@@ -355,8 +373,9 @@ PUBLIC_ASSETS = {
 def public_assets(data):
     paths = {str(p.relative_to(ROOT)) for p in (ROOT/'assets/brand/final').glob('*') if p.is_file()} | {'assets/css/identity.css','assets/css/storefront.css','assets/css/system.css','assets/js/cart.js','assets/js/navigation.js','assets/splashscreen/about.webp'} | {str(p.relative_to(ROOT)) for p in (ROOT/'snapshots/assets').rglob('*') if p.is_file()} | PUBLIC_ASSETS | {i['image'] for i in data['menu'] + data.get('preorders', []) if i['available'] and i['image']}
     paths.update(p['image'] for i in data['menu'] + data.get('preorders', []) if i['available'] for p in i.get('photos', []))
-    if data['site']['socialImage']:
-        paths.add(data['site']['socialImage'])
+    for key in ('socialImage','heroImage','aboutImage'):
+        if data['site'].get(key):
+            paths.add(data['site'][key])
     return {path for path in paths if not path.startswith('https://')}
 
 def build(data=None, output=None):

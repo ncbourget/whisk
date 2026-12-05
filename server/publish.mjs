@@ -103,7 +103,7 @@ export function publisher(env,transport=(url,options)=>globalThis.fetch(url,opti
   if(v&&!await db.clearDraft(v))throw new PublishError(409,'This draft was changed in another tab. Reload the editor first.');
   return {discarded:true};
  }
- const images=data=>new Set([...data.menu,...data.preorders].flatMap(i=>[i.image,...(i.photos||[]).map(p=>p.image)]).concat(data.site.socialImage).filter(Boolean));
+ const images=data=>new Set([...data.menu,...data.preorders].flatMap(i=>[i.image,...(i.photos||[]).map(p=>p.image)]).concat(data.site.socialImage,data.site.heroImage,data.site.aboutImage).filter(Boolean));
  async function publishDraft(request){
   const db=need();const v=version((await body(request,1024))?.version);
   const [draft,squareSince,pending]=await Promise.all([db.draft(),db.squarePending(),db.photos()]);

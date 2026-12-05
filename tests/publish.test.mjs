@@ -62,3 +62,23 @@ test('Additional product photos require valid existing assets and descriptions',
  data.menu[0].photos=[{image,alt:''}];assert.throws(()=>validateContent(data,files));
  data.menu[0].photos=Array.from({length:8},()=>({image,alt:'Photo'}));assert.throws(()=>validateContent(data,files));
 });
+
+test('The homepage banner is optional, on or off, and kept short',()=>{
+ const files=new Set(content.menu.map(i=>i.image).filter(Boolean));
+ const data=structuredClone(content);
+ assert.doesNotThrow(()=>validateContent(data,files));
+ Object.assign(data.site,{showBanner:true,bannerText:'Closed until Monday'});
+ assert.doesNotThrow(()=>validateContent(data,files));
+ data.site.showBanner='yes';assert.throws(()=>validateContent(data,files));
+ Object.assign(data.site,{showBanner:true,bannerText:'x'.repeat(601)});assert.throws(()=>validateContent(data,files));
+});
+
+test('Editor wording, FAQ entries and homepage photos are optional and checked',()=>{
+ const files=new Set([...content.menu.map(i=>i.image).filter(Boolean),'assets/food/hero.jpg']);
+ const data=structuredClone(content);
+ Object.assign(data.site,{heroPhrase:'Fresh pies.',findHeading:'Come visit.',heroImage:'assets/food/hero.jpg',heroImageAlt:'The trailer',faq:[{id:'privacy',question:'Privacy?',answer:'Only your order.'}]});
+ assert.doesNotThrow(()=>validateContent(data,files));
+ for(const change of [d=>d.site.heroPhrase=5,d=>d.site.heroImageAlt='',d=>d.site.heroImage='assets/food/missing.jpg',d=>d.site.faq=[{id:'x',question:'',answer:''}],d=>d.site.faq=[{id:'x',question:'Q'}],d=>d.site.mystery='x']){
+  const copy=structuredClone(data);change(copy);assert.throws(()=>validateContent(copy,files));
+ }
+});

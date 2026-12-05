@@ -29,13 +29,6 @@ body input,body textarea,body select{font-size:17px;line-height:1.5}
 body input:focus-visible,body textarea:focus-visible,body select:focus-visible{outline:2px solid var(--deep-blue);outline-offset:3px}
 body .store-page button,body .store-page input,body .menu-filter select{border-color:var(--ink)}
 body .store-page [data-add-item],.editor-page .button,.editor-page .editor-tabs button[aria-pressed=true]{background:var(--deep-blue);color:white}
-.editor-page .editor-notice{background:var(--whisk-blue);color:var(--deep-blue)}
-.editor-page .editor-entry{background:white;border-color:var(--border)}
-.editor-page .editor-header{border-color:var(--sand)}
-.editor-page .editor-header .brand img{width:150px;height:auto}
-.editor-page .editor-actions{background:var(--paper)}
-.editor-page h1{font-size:clamp(38px,5vw,64px)}
-.editor-page .field label{font-size:12px!important}
 body #mobile-menu nav a{font-family:var(--font-body)!important;font-size:19px!important;letter-spacing:.1em!important}
 @media(max-width:700px){
  body .main-header,body.storefront-inner .main-header{background:var(--paper)}

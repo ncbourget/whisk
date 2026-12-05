@@ -2,6 +2,7 @@
 from html import escape as e
 from pathlib import Path
 from product_photos import render_photo, image_url, live, label
+from wording import words
 
 def more_tile(items, base, collection):
     remaining=items[4:]
@@ -46,6 +47,6 @@ def render_concept(data):
     nav_left=''.join(f'<a href="{url(path)}">{label}</a>' for path,label in [('','Home'),('menu/','Menu'),('preorder/','Pre-order'),('about/','About'),('find-us/','Find us')])
     nav_right=''.join(f'<a href="{url(path)}">{label}</a>' for path,label in [('faq/','FAQ'),('contact/','Contact')])+socials
     template=(Path(__file__).resolve().parents[1]/'templates/concept.html').read_text()
-    for key,value in {'hero_heading':'<br>'.join(e(line) for line in site['heroHeading'].splitlines()),'base':e(base),'nav':nav,'nav_left':nav_left,'nav_right':nav_right,'products':products,'status':e(site['statusNote']),'sample':'A taste of the sample menu. Ordering is not open yet.' if site['demo'] else 'See the menu for current availability and ordering.'}.items():
+    for key,value in {'hero_heading':'<br>'.join(e(line) for line in site['heroHeading'].splitlines()),'base':e(base),'nav':nav,'nav_left':nav_left,'nav_right':nav_right,'products':products,'status':e(site['statusNote']),'hero_phrase':'<br><span>'.join(e(line) for line in words(site,'heroPhrase').splitlines())+('</span>' if '\n' in words(site,'heroPhrase') else ''),'hero_image':url(words(site,'heroImage')),'hero_alt':e(words(site,'heroImageAlt')),'stand_heading':e(words(site,'standHeading')),'find_kicker':e(words(site,'findKicker')),'find_heading':e(words(site,'findHeading')),'footer_links':f'<a href="{url("privacy/")}">Privacy</a>' if site.get('privacyText','').strip() else '','footer_note':f'<p class="footer-note">{e(site["footerNote"])}</p>' if site['footerNote'].strip() else '','sample':'A taste of the sample menu. Ordering is not open yet.' if site['demo'] else 'See the menu for current availability and ordering.'}.items():
         template=template.replace('{{'+key+'}}',value)
     return template

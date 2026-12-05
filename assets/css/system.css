@@ -53,6 +53,10 @@ html body .launch-strip{background:var(--deep-blue);color:#fff;width:auto;max-wi
 @media(max-width:700px){html body .launch-strip{justify-content:flex-start;padding:16px 22px}}
 html body .launch-strip span{color:#fff!important;font-weight:700!important;letter-spacing:var(--track)!important}
 html body .launch-strip strong{color:#fff}
+html body .home-banner{background:var(--apricot);padding:36px 32px 14px;text-align:center}
+html body .home-banner p{color:var(--deep-blue);margin:0 auto 6px;max-width:760px}
+html body .home-banner strong{font-weight:700}
+@media(max-width:700px){html body .home-banner{padding:30px 22px 12px}html body .home-banner p{font-size:15px!important}}
 
 .pattern-band{position:relative;height:200px;background:var(--whisk-blue-10);overflow:hidden;pointer-events:none}
 .pattern-band::before{content:"";position:absolute;inset:0;background:url('../brand/final/pattern-whisk-blue.svg') center/360px auto repeat;opacity:.55}
@@ -189,3 +193,11 @@ html body main:has(> .menu-allergens:last-child) ~ .pattern-band::after{backgrou
  html body .hero-copy{width:74%!important;max-width:310px!important}
  html body .hero-copy .hero-logo{width:122%!important;max-width:none!important;margin:-14px -11% -10px!important;display:block}
 }
+html body .main-footer .footer-note{color:#fff;font-family:var(--font-display);font-size:21px;line-height:1.3;margin:14px 0 0;text-align:center}
+html body .privacy-copy{max-width:720px}
+html body .privacy-copy h2{font-size:clamp(22px,2.2vw,28px)!important;line-height:1.2!important;margin:38px 0 10px}
+html body .privacy-copy p{margin:0 0 14px}
+html body .privacy-copy ul{margin:0 0 16px;padding-left:22px}
+html body .privacy-copy li{color:var(--deep-blue);margin:4px 0}
+html body .privacy-copy a{text-underline-offset:3px}
+html body .privacy-date{margin:-6px 0 30px}
