@@ -389,7 +389,7 @@
     "description": "Two layers of cinnamon make this bread chock-full of swirl.",
     "price": 25,
     "category": "Pastries",
-    "available": false,
+    "available": true,
     "soldOut": false,
     "featured": false,
     "seasonal": false,
