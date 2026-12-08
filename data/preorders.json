@@ -413,7 +413,7 @@
     "description": "Flaky, buttery crust with apple filling. Best served with ice cream, as shown in photo.",
     "price": 40,
     "category": "Pastries",
-    "available": false,
+    "available": true,
     "soldOut": false,
     "featured": false,
     "seasonal": false,
