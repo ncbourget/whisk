@@ -530,5 +530,29 @@
     "position": 22,
     "squareVariationId": "PXYQAZ7QWM4SMIEPX2FI4WV4",
     "photos": []
+  },
+  {
+    "id": "square-5hkk4unqwtrdigeecduzc7pq",
+    "name": "Double Chocolate Peppermint Muffins (Half dozen)",
+    "description": "A half dozen soft muffins baked with rich double chocolate and cool peppermint.",
+    "price": 22,
+    "category": "Pastries",
+    "available": false,
+    "soldOut": false,
+    "featured": false,
+    "seasonal": false,
+    "dietary": [],
+    "allergens": "",
+    "image": "https://items-images-production.s3.us-west-2.amazonaws.com/files/b1cd0ecdb66b7d8394c0ec1cef0b500ee9555fb9/original.jpeg",
+    "imageAlt": "Double Chocolate Peppermint Muffins (Half dozen)",
+    "imageShape": "square",
+    "squareUrl": "",
+    "notes": "",
+    "storage": "",
+    "orderOpens": "",
+    "orderCloses": "",
+    "position": 23,
+    "squareVariationId": "5HKK4UNQWTRDIGEECDUZC7PQ",
+    "photos": []
   }
 ]
