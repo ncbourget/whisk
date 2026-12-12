@@ -657,7 +657,7 @@
     "description": "Apple pie filling in homemade pie crust, topped with a streusel of flour, sugar and butter.",
     "price": 30,
     "category": "Pastries",
-    "available": false,
+    "available": true,
     "soldOut": false,
     "featured": false,
     "seasonal": false,
