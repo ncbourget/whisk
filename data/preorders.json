@@ -656,7 +656,7 @@
     "name": "Dutch Apple Pie",
     "description": "Apple pie filling in homemade pie crust, topped with a streusel of flour, sugar and butter.",
     "price": 30,
-    "category": "Pastries",
+    "category": "Pies",
     "available": true,
     "soldOut": false,
     "featured": false,
