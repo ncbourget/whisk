@@ -55,5 +55,22 @@
   "showBanner": true,
   "bannerText": "**Christmas pre-orders open for week of 12/21. **\n",
   "quoteText": "Whisk is about joy, comfort, and connection.\nIt’s about bringing homemade goodness to the places and people I love. And I can’t wait to share it with you.",
-  "aboutCaption": "Cindy, baker & founder of Whisk"
+  "aboutCaption": "Cindy, baker & founder of Whisk",
+  "faq": [
+    {
+      "id": "order-went-through",
+      "question": "How do I know my order went through?",
+      "answer": "Look for Square’s confirmation and receipt. If checkout fails or you’re unsure whether you paid, check for a receipt and contact Cindy before trying again. A visit to this website is not proof of payment."
+    },
+    {
+      "id": "storing",
+      "question": "How should I store my baked goods?",
+      "answer": "Look for storage notes in each menu item’s details, or ask Cindy when you collect your order."
+    },
+    {
+      "id": "cookies",
+      "question": "Does this website use tracking cookies?",
+      "answer": "We haven’t added advertising trackers, analytics, or tracking cookies. The hosting provider may keep standard security logs. Square and social platforms have their own privacy policies when you visit their websites."
+    }
+  ]
 }
