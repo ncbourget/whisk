@@ -58,7 +58,7 @@
     "featured": true,
     "seasonal": true,
     "dietary": [],
-    "allergens": "Flour, sugar, shortening, apples, butter, salt, cinnamon, nutmeg",
+    "allergens": "Flour, sugar, shortening, apples, butter, salt, cinnamon, nutmeg\nALLERGENS: Wheat, milk",
     "image": "https://items-images-production.s3.us-west-2.amazonaws.com/files/df4c4222d7c6e46f2bb342acdd9bda7e856a9192/original.jpeg",
     "imageAlt": "Dutch Apple Pie",
     "imageShape": "square",
