@@ -52,6 +52,8 @@ const menuFields = [['name','Item name','text'],['category','Category','select',
 const eventFields = [['name','Location / venue name','text'],['status','Status','select',{confirmed:'Confirmed',tentative:'Tentative',cancelled:'Cancelled'}],['start','Starts','datetime'],['end','Ends','datetime'],['address','Street address or venue details','text'],['mapUrl','Directions link','url'],['description','A note about this stop','textarea'],['menuNote','Special menu note','textarea']];
 function say(text,error=false){message.textContent=text;message.className=error?'error':'';}
 function el(tag, text, cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+const siteClosePassed=()=>{const t=Date.parse(data?.site?.orderCloses||'');return Number.isFinite(t)&&t<=Date.now();};
+const siteCloseWarning='This close date has passed, so every pre-order item shows as closed, even items with their own later dates. Clear it, or set a new date.';
 function markDirty(){dirty=true;if(drafts){scheduleSave();return;}say(hosted?'Unsaved changes. Publish when you’re ready.':'Unsaved changes. Save & preview when you’re ready.');}
 const clock=at=>new Date(at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 function draftSaved(at){say('Draft saved at '+clock(at)+'. Not on the website yet: click Publish website when you’re ready.');}
@@ -131,6 +133,7 @@ function field(def, object, prefix){
  }
  if(type==='datetime')wrapper.append(el('small',['pickupAt','closesAt'].includes(key)?`Time zone: ${data.site.timezone}.`:`Time zone: ${data.site.timezone}. Leave empty for no limit, and set the same limit in Square.`));
  if(typeof options==='string'){const help=el('small',options);help.id=id+'-help';input.setAttribute('aria-describedby',help.id);wrapper.append(help);}
+ if(object===data.site&&key==='orderCloses'){const warn=el('small',siteCloseWarning,'field-warn');warn.id=id+'-warn';warn.setAttribute('role','status');const check=()=>{warn.hidden=!siteClosePassed();input.toggleAttribute('aria-invalid',!warn.hidden);};input.setAttribute('aria-describedby',warn.id);input.addEventListener('input',check);check();wrapper.append(warn);}
  if(object===data.site&&standard[key]!==undefined&&type!=='textarea')input.placeholder=standard[key];
  return wrapper;
 }
@@ -291,6 +294,7 @@ function render(){
  if(s.link!==undefined){const a=el('a','See it on the website ↗','see-it');a.href='../'+s.link;a.target='_blank';a.rel='noopener';head.append(a);}
  fields.replaceChildren();
  if(s.note)fields.append(el('p',s.note,'note'));
+ if(['ordering','preorders'].includes(current)&&siteClosePassed()){const box=el('div',undefined,'note warn');box.append(el('p','Pre-orders are closed for the whole website: the close date under Ordering & pickup has passed. Every item shows as closed until you clear it or set a new date.'));if(current!=='ordering'){const go=el('button','Go to Ordering & pickup','secondary small');go.type='button';go.addEventListener('click',()=>{select('ordering');document.getElementById('site-orderCloses')?.focus();});box.append(go);}fields.append(box);}
  if(s.collection){
   if(s.fields)fields.append(card('Page wording',addFields(s.fields,data.site,'site')));
   if(hosted&&['menu','preorders'].includes(current)){const sync=el('button','Sync both menus from Square','secondary');sync.type='button';sync.addEventListener('click',()=>squarePanel(sync));const bar=el('div',undefined,'button-row');bar.append(sync);fields.append(bar);}
@@ -318,6 +322,7 @@ form.addEventListener('submit',async event=>{
   say('Not published yet: describe the photo for '+missing.name+', then publish again.',true);return;
  }
  if(!form.reportValidity())return;
+ if(siteClosePassed()&&(data.preorders||[]).some(i=>i.available&&!i.soldOut&&!(Date.parse(i.orderCloses||'')<=Date.now()))&&!confirm('The website-wide close date under Ordering & pickup has passed, so every pre-order item will show as closed. Publish anyway?')){select('ordering');document.getElementById('site-orderCloses')?.focus();say('Not published. Clear or change Orders close under Ordering & pickup, then publish.',true);return;}
  const save=document.getElementById('save');save.disabled=true;
  if(drafts){
   say('Publishing… Please keep this tab open.');

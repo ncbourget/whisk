@@ -11,6 +11,7 @@ import build
 class StorefrontTests(unittest.TestCase):
     def test_deleted_products_are_removed_from_existing_build(self):
         data=build.read_data();data['site'].update(showStandMenu=True,showPreorderMenu=True)
+        for collection in ('menu','preorders'):data[collection][0]['available']=True
         with tempfile.TemporaryDirectory() as directory:
             output=Path(directory)
             build.build(data, output)

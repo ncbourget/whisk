@@ -167,3 +167,8 @@ dialog::backdrop{background:#00203a88}
  .savebar-buttons .button{flex:1}
  .view-site{padding:6px 10px;font-size:13px}
 }
+.note.warn{background:#fbe3d6;border-left:4px solid #b4471f;display:grid;gap:10px;justify-items:start}
+.note.warn p{margin:0;color:#6e2a10;font-weight:500}
+.field small.field-warn{color:#8f3216;font-weight:600}
+.field small.field-warn[hidden]{display:none}
+.field input[aria-invalid]{border-color:#b4471f}
