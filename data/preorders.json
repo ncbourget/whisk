@@ -484,7 +484,7 @@
   {
     "id": "square-x65xxh6gb5zhx24hwnisafn5",
     "name": "Cranberry Orange scones (3 pack)",
-    "description": "Tender, crumbly scones baked with tart cranberries and bright orange zest. Sold in a pack of three.\n(not my photo, mine coming soon)",
+    "description": "Tender, crumbly scones baked with tart cranberries and bright orange zest. Sold in a pack of three.",
     "price": 12,
     "category": "Pastries",
     "available": true,
@@ -493,7 +493,7 @@
     "seasonal": false,
     "dietary": [],
     "allergens": "Flour, eggs, cranberries, heavy cream, brown sugar, granulated sugar, orange zest, salt, baking powder, vanilla extract, fiori di sicilia extract, sparkling sugar\nALLERGENS: Wheat, egg, milk",
-    "image": "https://items-images-production.s3.us-west-2.amazonaws.com/files/9320a9295c8399cd9240db4a602a92075d08e7db/original.jpeg",
+    "image": "https://items-images-production.s3.us-west-2.amazonaws.com/files/f1b80f65d2a13c22f6bfac5a7b33364efa8d5d78/original.jpeg",
     "imageAlt": "Cranberry Orange scones (3 pack)",
     "imageShape": "square",
     "squareUrl": "",
